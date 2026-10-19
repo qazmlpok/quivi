@@ -141,7 +141,7 @@ class WallpaperController(object):
         
     @property
     def preview_scale(self):
-        return wx.Display(0).GetGeometry().width / float(self.canvas.view.width)
+        return wx.Display(0).GetGeometry().width / float(self.canvas.view_width)
 
 
 def _set_wallpaper(img, position: FitSettings.WallpaperFitType, color: wx.Colour):

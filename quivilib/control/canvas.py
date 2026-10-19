@@ -45,6 +45,16 @@ class BaseCanvasController(object):
         self._current_cursor = None
         self.update_cursor()
 
+    @property
+    def view_width(self):
+        """Returns the width of the current display area (i.e. depends on the application window size)"""
+        return self.view.width
+
+    @property
+    def view_height(self):
+        """Returns the height of the current display area (i.e. depends on the application window size)"""
+        return self.view.height
+
     def update_cursor(self):
         """Update the mouse cursor depending on state.
         If there is no image, use the OS default cursor.
@@ -92,12 +102,12 @@ class BaseCanvasController(object):
     def on_canvas_scrolled(self, *, lines, horizontal=False):
         if horizontal:
             rtl = self.get_rtl_setting()
-            scr = self.view.width
+            scr = self.view_width
             inc = int(scr * (0.15 / 3) * lines)
             # Invert direction if in right-to-left mode. Mousewheel down should always be to the "end" of the image.
             self.canvas.scroll_hori(inc, rtl)
         else:
-            scr = self.view.height
+            scr = self.view_height
             inc = int(scr * (0.2 / 3) * lines)
             self.canvas.scroll_vert(inc)
         Publisher.sendMessage(f'{self.name}.changed')
@@ -155,10 +165,10 @@ class BaseCanvasController(object):
 
     def move_image(self, direction: MovementType, typ: MovementSize):
         if direction & MovementType.MOVE_HORI:
-            scr = self.view.width
+            scr = self.view_width
             scr_fn = self.canvas.scroll_hori
         else:
-            scr = self.view.height
+            scr = self.view_height
             scr_fn = self.canvas.scroll_vert
         scr_rev = direction & MovementType.MOVE_NEG
         if typ == MovementSize.MOVETYPE_LARGE:
@@ -168,7 +178,7 @@ class BaseCanvasController(object):
         else:
             # Adding all these together will guarantee the scroll is always complete
             # Any arbitrary number could theoretically be surpassed if I ever implement infinite scroll.
-            inc = self.canvas.width + self.canvas.view.width + self.canvas.height + self.canvas.view.height
+            inc = self.canvas.width + self.canvas.view_width + self.canvas.height + self.canvas.view_height
 
         # Call the appropriate canvas scroll_x function
         # Note - scroll up/down will scroll left/right if at the image border. I don't know if this is appropriate behavior for this source of scrolling.
@@ -342,8 +352,8 @@ class CanvasController(BaseCanvasController):
         if self.canvas.img is None:
             print("No image.")
             return
-        halfw = self.view.width // 2
-        halfh = self.view.height // 2
+        halfw = self.view_width // 2
+        halfh = self.view_height // 2
         print(f"Width x Height: {self.canvas.width} x {self.canvas.height}  ({self.canvas.img.base_width} x {self.canvas.img.base_height})")
         print(f"Left: {self.canvas.left} ({self.canvas.left/self.canvas.width*100:0.2f}%)")
         print(f"Top: {self.canvas.top} ({self.canvas.top/self.canvas.height*100:0.2f}%)")
@@ -351,7 +361,7 @@ class CanvasController(BaseCanvasController):
         print(f"Left Center: {self.canvas.left - halfw} ({(self.canvas.left - halfw) / self.canvas.width * 100:0.2f}%)")
         print(f"Top Center: {self.canvas.top - halfh} ({(self.canvas.top - halfh) / self.canvas.height * 100:0.2f}%)")
         print()
-        print(f"View: {self.view.width} x {self.view.height}")
+        print(f"View: {self.view_width} x {self.view_height}")
         print()
         print()
 
@@ -384,8 +394,8 @@ class WallpaperCanvasController(BaseCanvasController):
         if self.canvas.tiled:
             painted_region.top = 0
             painted_region.left = 0
-            painted_region.width = self.view.width
-            painted_region.height = self.view.height
+            painted_region.width = self.view_width
+            painted_region.height = self.view_height
         else:
             painted_region.top = self.canvas.top
             painted_region.left = self.canvas.left
