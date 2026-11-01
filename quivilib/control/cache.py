@@ -353,6 +353,9 @@ class ImageCache(object):
     #zip, huge animated files:  Opening all 36 images in container _ took: 174.8ms.     5ms avg
     #rar:                       Opening all 19 images in container _ took: 138.8ms.     7.3ms avg
     # ---
+    # Zipfile times are reduced to about 1/10 after switching from read() to open(). Still slower than fs, but not by as much. rar didn't behave.
+    # Keep the delay plan. First load in particular will take longer than these times show. And rar/webp are still comparatively slow.
+    # ---
     # When slow-loading, I'm thinking it should be a duration based thing. Start a timer. Load one image. If duration under 10ms, keep loading.
     # Once 10ms is reached, push the request back onto the queue. Listen to the 1s pulse and have that release the semaphor.
     #10ms is trivial time to wait so it won't interfere with image loading, but should still load 5 or so images every second.
