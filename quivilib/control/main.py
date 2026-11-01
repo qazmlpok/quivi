@@ -120,14 +120,23 @@ class MainController(object):
         else:
             style = (wx.FULLSCREEN_NOBORDER | wx.FULLSCREEN_NOCAPTION)
         self.view.ShowFullScreen(not self.view.IsFullScreen(), style)
-        
+
+    #- This will be deleted, but worry about much later.
     def toggle_spread(self):
         using_feature = self.settings.get('Options', 'DetectSpreads') == '1'
         #Invert the boolean and convert to str
         self.settings.set('Options', 'DetectSpreads', '0' if using_feature else '1')
         #This will reset zoom even if it isn't a spread - worth checking?
         self.canvas.set_zoom_by_current_fit()
-    
+
+    def select_next(self, skip: int):
+        """Instruct the filelist to navigate to the next (previous, if skip == -1) image or group of images"""
+        #Not ideal but I think it will work.
+        if self.canvas.canvas_is_grouped():
+            self.file_list.select_next_group(skip)
+        else:
+            self.file_list.select_next(skip)
+
     def MaybeMaximize(self):
         """
         Set the MainWindow to fullscreen if the app was in fullscreen when last closed

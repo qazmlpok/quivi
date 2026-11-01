@@ -346,6 +346,19 @@ class CanvasController(BaseCanvasController):
         self.set_zoom_by_fit_type(fit_type)
         Publisher.sendMessage(f'{self.name}.changed')
 
+    def replace_canvas(self):
+        """Replace the canvas model with a new object"""
+        oldmodel = self.canvas
+        canvas = self.canvas = Canvas('canvas', self.settings, oldmodel)
+        #There's a sendMessage in the constructor. Move these to an optional parameter.
+        if canvas.img:
+            canvas.set_img_callback(canvas.img)
+        canvas.set_view(oldmodel.view)
+
+    def canvas_is_grouped(self):
+        """Return true if this canvas is supposed to group images when selecting next/prev (i.e. "is the canvas DualPageCanvas?") """
+        return self.canvas.is_grouped()
+
     def print_canvas_info(self):
         if not __debug__:
             return
@@ -374,14 +387,6 @@ class CanvasController(BaseCanvasController):
         #Explicitly destroy the old value so if there are lingering references, they will quickly cause errors
         oldmodel.scuttle()
         #oldmodel.close_img()   #Just to make sure scuttle works.
-
-    def replace_canvas(self):
-        """Replace the canvas model with a new object"""
-        oldmodel = self.canvas
-        canvas = self.canvas = Canvas('canvas', self.settings, oldmodel)
-        #There's a sendMessage in the constructor. Move these to an optional parameter.
-        canvas.set_img_callback()
-        canvas.set_view(oldmodel.view)
 
 
 class WallpaperCanvasController(BaseCanvasController):

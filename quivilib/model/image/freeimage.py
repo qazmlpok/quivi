@@ -7,6 +7,7 @@ import wx
 
 import pyfreeimage as fi
 from pyfreeimage import Image
+from pyfreeimage.constants import FIF_LOAD_NOPIXELS
 from quivilib.i18n import _
 from quivilib.interface.imagehandler import ImageHandlerBase, BaseImageProt, ImageHandler
 from quivilib.util import add_exception_custom_msg
@@ -41,10 +42,17 @@ class FreeImage(ImageHandlerBase):
                 error_msg += f'\n({str(e)})'
             add_exception_custom_msg(e, error_msg)
             raise
+
     @classmethod
     def CreateImage(cls, f:IO[bytes], path:str, delay=False) -> ImageHandler:
         img = cls.OpenImage(f, path, delay)
         return FreeImage(img, path, delay=delay)
+
+    @classmethod
+    def get_img_dimensions(cls, f: IO[bytes], path: str) -> tuple[int, int]:
+        img = Image.load_from_file(f, path, FIF_LOAD_NOPIXELS)
+        return (img.width, img.height)
+
     def __init__(self, img: Image, path: str, delay=False) -> None:
         self.delay = delay
         self.img_path = path

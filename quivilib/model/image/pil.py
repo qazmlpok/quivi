@@ -143,6 +143,11 @@ class PilImage(ImageHandlerBase):
             origimg.close()
         return PilImage(img, path, delay=delay)
 
+    @classmethod
+    def get_img_dimensions(cls, f: IO[bytes], path: str) -> tuple[int, int]:
+        img = Image.open(f)
+        return (img.size[0], img.size[1])
+
     def __init__(self, img: Image.Image, path: str, delay=False) -> None:
         self.delay = delay
         self.img_path = path

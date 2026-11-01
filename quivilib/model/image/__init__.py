@@ -98,3 +98,23 @@ def open_direct(f, path: Path, delay=False) -> ImageHandler:
     if img is not None:
         return img
     raise Exception(f"Could not open {path} (unsupported extension?)")
+
+def get_img_dimensions(f, path: Path) -> tuple[int, int]:
+    """Open the image using an appropriate direct img loader, but only load in metadata and not the full bitmap data"""
+    ext = path.suffix.casefold()
+    img = None
+    for cls in IMG_LOAD_CLASSES:
+        if not ext in cls.extensions():
+            log.debug(f"Skip {cls} - no support for {ext}")
+            continue
+        try:
+            img = cls.get_img_dimensions(f, str(path))
+            break
+        except Exception:
+            if IMG_LOAD_CLASSES[-1] is cls:
+                raise
+            else:
+                log.debug(traceback.format_exc())
+    if img is not None:
+        return img
+    raise Exception(f"Could not open {path} (unsupported extension?)")

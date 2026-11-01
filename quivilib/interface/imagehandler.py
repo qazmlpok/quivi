@@ -61,6 +61,13 @@ class ImageHandler(Protocol):
     def CreateImage(cls, f:IO[bytes], path:str, delay=False) -> 'ImageHandler':
         """Static constructor. Create a new image object."""
         pass
+
+    @classmethod
+    def get_img_dimensions(cls, f: IO[bytes], path: str) -> tuple[int, int]:
+        """Open the provided image but only read in metadata.
+        Returns the width and height of the image."""
+        pass
+
     @classmethod
     def OpenImage(cls, f:IO[bytes], path:str, delay=False) -> BaseImageProt:
         """Create a new image of the appropriate type. This bypasses the ImageHandler stuff.

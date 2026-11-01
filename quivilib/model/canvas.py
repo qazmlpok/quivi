@@ -73,7 +73,7 @@ class Canvas(object):
         if self.img is not None:
             self.img.hide()
         self.img = img
-        self.set_img_callback()
+        self.set_img_callback(img)
         img.start_animation()
         self._zoom = float(img.width) / float(img.base_width)
         self._sendMessage(f'{self.name}.zoom.changed', zoom=self._zoom)
@@ -82,19 +82,20 @@ class Canvas(object):
         self._sendMessage(f'{self.name}.image.loaded', img=self.img)
         self._sendMessage(f'{self.name}.changed')
 
-    def set_img_callback(self):
+    def set_img_callback(self, img: ImageHandler):
         """Sets the callback on self.img. This is used so that when the underlying image changes
         (due to animation or the cairo delayed resize), the canvas knows to re-draw the image"""
-        if self.img is None:
-            return
         def load_cb(who: ImageHandler):
-            if who == self.img:
+            if self.img_is_active(who):
                 if self.shutdown:
                     #Try to prevent a race condition with animated images firing the callback in the midst of program shutdown
                     return
                 self._sendMessage(f'{self.name}.changed')
 
-        self.img.set_callback(load_cb)
+        img.set_callback(load_cb)
+
+    def img_is_active(self, img: ImageHandler ):
+        return img == self.img
 
     def close_img(self):
         if self.img:
@@ -360,6 +361,10 @@ class Canvas(object):
 
         self._sendMessage(f'{self.name}.changed')
 
+    def is_grouped(self):
+        """Return true if this canvas is supposed to group images when selecting next/prev (i.e. "is this DualPageCanvas?") """
+        return False
+
     def shutdown_received(self):
         self.shutdown = True
 
@@ -368,6 +373,43 @@ class Canvas(object):
         proplist = ['name', 'img', 'view', '_zoom', '_left', '_top', '_sendMessage', 'paint', 'shutdown_received', 'load_img', 'close_img']
         for n in proplist:
             setattr(self, n, None)
+
+class SinglePageCanvas(Canvas):
+    """A standard canvas, for the default Quivi behavior. Displays a single image that can be zoomed/panned freely."""
+    def __init__(self, name: str, settings, oldobj = None):
+        super().__init__(name, settings, oldobj)
+
+class SpreadPageCanvas(Canvas):
+    """A canvas that displays one image at a time. If the image appears to be two pages joined horizontally,
+    it will be zoomed as if the width was half the actual size, making it display the same size as other pages.
+    """
+    def __init__(self, name: str, settings, oldobj = None):
+        super().__init__(name, settings, oldobj)
+
+
+class DualPageCanvas(Canvas):
+    """A canvas that displays two images at once, side by side. If an image is calculated as a spread, it will take up the entire canvas.
+    The actual display should mimic a real book, meaning the first page is shown by itself
+    e.g. [1], [2, 3], [4+5] [6, 7], [8, 9] (with 4+5 being a single combined page). Misaligned spreads will need to make the preceding page display alone
+    """
+    def __init__(self, name: str, settings, oldobj = None):
+        super().__init__(name, settings, oldobj)
+
+    def is_grouped(self):
+        return True
+
+
+class WebtoonCanvas(Canvas):
+    """A canvas that displays all images (at the same width) at once, on top of each other. Intended for the display of Webtoons
+    If a 90 or 270 degree rotation is used, this needs to instead display everything side by side.
+    The point is that everything is displayed as if it were a single, concatenated image.
+    """
+    def __init__(self, name: str, settings, oldobj = None):
+        super().__init__(name, settings, oldobj)
+
+    def is_grouped(self):
+        return True
+
 
 class WallpaperCanvas(Canvas):
     """ Special canvas used for the wallpaper dialog. This is completely separate from the display canvas
