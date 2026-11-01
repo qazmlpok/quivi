@@ -322,7 +322,7 @@ class CommandDefinitionList():
             yield CommandDefinition(CommandName.DEBUG_CANVAS, cat_name, control.canvas.print_canvas_info,
                                     'Print canvas info', 'Print some canvas info to stdout', [],
                                     flags=CommandFlags.KB)
-            yield CommandDefinition(CommandName.REPLACE_CANVAS, cat_name, control.canvas.debug_replace_canvas,
+            yield CommandDefinition(CommandName.REPLACE_CANVAS, cat_name, control.debug_replace_canvas,
                                     'Replace canvas with new object', 'Destroy the existing canvas and replace it', [],
                                     flags=CommandFlags.KB)
 

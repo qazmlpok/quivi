@@ -17,7 +17,7 @@ from quivilib.interface.imagehandler import ImageHandler, BaseImageProt
 from quivilib.model import App
 from quivilib.model.canvas import WallpaperCanvas
 from quivilib.model.commandenum import FitSettings
-from quivilib.control.canvas import WallpaperCanvasController
+from quivilib.control.canvas.wallpapercanvas import WallpaperCanvasController
 from quivilib.model import image
 
 WALLPAPER_FILE_NAME = 'Quivi Wallpaper.bmp'
@@ -56,7 +56,7 @@ class WallpaperController(object):
         #canvas_view is a CanvasAdapter with a width and height property.
         if self.img is not None:
             self.canvas.view = dialog.canvas_view
-            self.canvas_controller = WallpaperCanvasController('wpcanvas', self.canvas, dialog.canvas_view)
+            self.canvas_controller = WallpaperCanvasController(self.canvas, dialog.canvas_view)
             copy = self.img.copy()
             copy.load_for_display()
             self.canvas.load_img(copy, False)

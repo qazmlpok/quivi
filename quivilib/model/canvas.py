@@ -15,7 +15,7 @@ from quivilib.util import rescale_by_size_factor
 #Maybe a timestamp is more appropriate?
 STICKY_LIMIT = 2
 class Canvas(object):
-    def __init__(self, name: str, settings, oldobj = None) -> None:
+    def __init__(self, name: str, settings, oldobj: 'Canvas|None' = None) -> None:
         self.name = name
         if settings:
             self._get_str_setting: Callable[str, int] = partial(settings.get, 'Options')
@@ -109,7 +109,17 @@ class Canvas(object):
         fit_type = self._get_str_setting('FitType')
         fit_type = FitSettings.get_fittype(fit_type)
         self.set_zoom_by_fit_type(fit_type)
-        
+
+    def is_spread(self, img: ImageHandler):
+        """ Determine if the given image is a spread - two manga pages joined together as a single image
+        Typical manga page aspect ratio is about 1:1.4 (taller than wide). Joining doubles width, giving about 1.4:1 instead.
+        """
+        if not img:
+            return False
+        img_w = img.base_width
+        img_h = img.base_height
+        return img_w > (img_h * 1.3)
+
     def set_zoom_by_fit_type(self, fit_type: FitSettings.FitType, scr_w = -1):
         if not self.img:
             return
@@ -118,13 +128,12 @@ class Canvas(object):
         spread = self._get_bool_setting('DetectSpreads')
         img_w = self.img.base_width
         img_h = self.img.base_height
-        is_spread = False
-        if spread and img_w > (img_h * 1.3):
+
+        # The setting will be removed so this needs to be tweaked.
+        if spread and self.is_spread(self.img):
             #Normal page layout is taller than it is long. If this is not true,
             #assume it's two pages combined. display may be improved by calculating the width based on the "half" pages
             img_w = (img_w+1) // 2
-            #Used for status bar updates. Will be reported even if it doesn't matter (e.g. fit height). Is this bad?
-            is_spread = True
 
         if (fit_type & FitSettings.FitType.WINDOW) == FitSettings.FitType.WINDOW:
             factor = rescale_by_size_factor(img_w, img_h, view_w, view_h)
@@ -144,7 +153,7 @@ class Canvas(object):
         self.zoom = factor
         
         self.center()
-        Publisher.sendMessage(f'{self.name}.fit.changed', FitType=fit_type, IsSpread=is_spread)
+        Publisher.sendMessage(f'{self.name}.fit.changed', FitType=fit_type)
 
     def _zoom_image(self, zoom) -> bool:
         """ Shared logic between zoom_to_center (default behavior) and zoom_to_point (new behavior)
@@ -376,7 +385,7 @@ class Canvas(object):
 
 class SinglePageCanvas(Canvas):
     """A standard canvas, for the default Quivi behavior. Displays a single image that can be zoomed/panned freely."""
-    def __init__(self, name: str, settings, oldobj = None):
+    def __init__(self, name: str, settings, oldobj: Canvas|None = None):
         super().__init__(name, settings, oldobj)
 
 class SpreadPageCanvas(Canvas):
@@ -475,8 +484,9 @@ class WallpaperCanvas(Canvas):
             self.left = self.top = 0
         else:
             self.center()
-        Publisher.sendMessage(f'{self.name}.fit.changed', FitType=fit_type, IsSpread=False)
+        Publisher.sendMessage(f'{self.name}.fit.changed', FitType=fit_type)
     #
+
 
 class PaintedRegion(object):
     def __init__(self):
