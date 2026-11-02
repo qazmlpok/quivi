@@ -4,7 +4,7 @@ import wx
 from pubsub import pub as Publisher
 
 from quivilib.interface.canvasadapter import CanvasLike
-from quivilib.model.canvas import Canvas, PaintedRegion
+from quivilib.model.canvas.canvas import Canvas, PaintedRegion
 from quivilib.model.commandenum import MovementType, MovementSize
 from quivilib.resources import images
 

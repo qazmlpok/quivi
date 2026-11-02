@@ -94,7 +94,8 @@ class Canvas(object):
 
         img.set_callback(load_cb)
 
-    def img_is_active(self, img: ImageHandler ):
+    def img_is_active(self, img: ImageHandler):
+        """Return true if the specified image is currently displayed. Used in the image-update callback to see if the request is still meaningful."""
         return img == self.img
 
     def close_img(self):
@@ -119,6 +120,9 @@ class Canvas(object):
         img_w = img.base_width
         img_h = img.base_height
         return img_w > (img_h * 1.3)
+
+    def zoom_reset(self):
+        self.zoom = 1
 
     def set_zoom_by_fit_type(self, fit_type: FitSettings.FitType, scr_w = -1):
         if not self.img:
@@ -209,17 +213,15 @@ class Canvas(object):
     @property
     def width(self):
         """Returns the width of the current image (0 if there is no image)"""
-        if self.img:
-            return self.img.width
-        else:
+        if not self.img:
             return 0
+        return self.img.width
     @property
     def height(self):
         """Returns the height of the current image (0 if there is no image)"""
-        if self.img:
-            return self.img.height
-        else:
+        if not self.img:
             return 0
+        return self.img.height
 
     @property
     def left(self):
@@ -394,98 +396,6 @@ class SpreadPageCanvas(Canvas):
     """
     def __init__(self, name: str, settings, oldobj = None):
         super().__init__(name, settings, oldobj)
-
-
-class DualPageCanvas(Canvas):
-    """A canvas that displays two images at once, side by side. If an image is calculated as a spread, it will take up the entire canvas.
-    The actual display should mimic a real book, meaning the first page is shown by itself
-    e.g. [1], [2, 3], [4+5] [6, 7], [8, 9] (with 4+5 being a single combined page). Misaligned spreads will need to make the preceding page display alone
-    """
-    def __init__(self, name: str, settings, oldobj = None):
-        super().__init__(name, settings, oldobj)
-
-    def is_grouped(self):
-        return True
-
-
-class WebtoonCanvas(Canvas):
-    """A canvas that displays all images (at the same width) at once, on top of each other. Intended for the display of Webtoons
-    If a 90 or 270 degree rotation is used, this needs to instead display everything side by side.
-    The point is that everything is displayed as if it were a single, concatenated image.
-    """
-    def __init__(self, name: str, settings, oldobj = None):
-        super().__init__(name, settings, oldobj)
-
-    def is_grouped(self):
-        return True
-
-
-class WallpaperCanvas(Canvas):
-    """ Special canvas used for the wallpaper dialog. This is completely separate from the display canvas
-    It includes some additional fit modes that don't make sense for the standard image display.
-    """
-    def __init__(self, name: str, settings):
-        super().__init__(name, settings)
-        self.tiled = False
-        #Wallpaper canvas won't include settings.
-        self._get_str_setting = lambda x: ''
-        self._get_int_setting = lambda x: 0
-        self._get_bool_setting = lambda x: False
-
-    def paint(self, dc):
-        if not self.img:
-            return
-
-        #Wallpaper can additionally be tiled.
-        if self.tiled:
-            start_x = self.left % self.width
-            if start_x > 0:
-                start_x -= self.width
-            start_y = self.top % self.height
-            if start_y > 0:
-                start_y -= self.height
-            for x in range(start_x, self.view_width, self.width):
-                for y in range(start_y, self.view_height, self.height):
-                    self.img.paint(dc, x, y)
-        else:
-            super().paint(dc)
-
-    def set_zoom_by_fit_type(self, fit_type: FitSettings.WallpaperFitType, scr_w = -1):
-        #The wallpaper fit uses a different set of options.
-        if not self.img:
-            return
-
-        view_w = self.view_width
-        view_h = self.view_height
-        img_w = self.img.base_width
-        img_h = self.img.base_height
-        self.tiled = False
-
-        if fit_type == FitSettings.WallpaperFitType.SCREEN_CROP_EXCESS:
-            if img_w / float(img_h) > view_w / float(view_h):
-                factor = rescale_by_size_factor(img_w, img_h, 0, view_h)
-            else:
-                factor = rescale_by_size_factor(img_w, img_h, view_w, 0)
-        elif fit_type == FitSettings.WallpaperFitType.SCREEN_SHOW_ALL:
-            factor = rescale_by_size_factor(img_w, img_h, view_w, view_h)
-        elif fit_type == FitSettings.WallpaperFitType.SCREEN_NONE:
-            assert scr_w != -1, 'Screen width not specified'
-            factor = view_w / float(scr_w)
-        elif fit_type == FitSettings.WallpaperFitType.TILED:
-            assert scr_w != -1, 'Screen width not specified'
-            factor = view_w / float(scr_w)
-
-            self.tiled = True
-        else:
-            assert False, 'Invalid fit type: ' + str(fit_type)
-
-        self.zoom = factor
-        if self.tiled:
-            self.left = self.top = 0
-        else:
-            self.center()
-        Publisher.sendMessage(f'{self.name}.fit.changed', FitType=fit_type)
-    #
 
 
 class PaintedRegion(object):

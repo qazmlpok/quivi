@@ -1,6 +1,6 @@
 
 
-from quivilib.model.canvas import Canvas
+from quivilib.model.canvas.canvas import Canvas
 from quivilib.model.settings import Settings
 
 import unittest

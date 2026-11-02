@@ -4,7 +4,8 @@ from quivilib.control.cache import ImageCacheLoaded
 from quivilib.control.canvas.canvas import CanvasController
 from quivilib.interface.canvasadapter import CanvasLike
 from quivilib.model import Settings
-from quivilib.model.canvas import WebtoonCanvas, PaintedRegion
+from quivilib.model.canvas.canvas import PaintedRegion
+from quivilib.model.canvas.webtooncanvas import WebtoonCanvas
 
 
 class DualPageCanvasController(CanvasController):

@@ -10,7 +10,7 @@ from quivilib.control.cache import ImageCacheLoadRequest, ImageCacheLoaded
 from quivilib.control.canvas.basecanvas import BaseCanvasController
 from quivilib.interface.canvasadapter import CanvasLike
 from quivilib.model import image
-from quivilib.model.canvas import Canvas, PaintedRegion, SinglePageCanvas
+from quivilib.model.canvas.canvas import Canvas, PaintedRegion, SinglePageCanvas
 from quivilib.model.commandenum import FitSettings
 from quivilib.model.settings import Settings
 from quivilib.util import DebugTimer
@@ -150,7 +150,7 @@ class CanvasController(BaseCanvasController):
 
     #Zoom commands
     def zoom_reset(self):
-        self.canvas.zoom = 1
+        self.canvas.zoom_reset()
         Publisher.sendMessage(f'{self.name}.changed')
 
     def zoom_fit_width(self):

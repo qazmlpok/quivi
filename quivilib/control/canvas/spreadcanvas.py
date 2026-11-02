@@ -3,7 +3,7 @@ import wx
 from quivilib.control.canvas.canvas import CanvasController
 from quivilib.interface.canvasadapter import CanvasLike
 from quivilib.model import Settings
-from quivilib.model.canvas import SpreadPageCanvas, PaintedRegion
+from quivilib.model.canvas.canvas import SpreadPageCanvas
 
 
 class SpreadCanvasController(CanvasController):
