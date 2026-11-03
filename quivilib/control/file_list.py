@@ -40,8 +40,13 @@ def _ask_delete_favorite(window, path):
 #Something needs to track the dimensions (at least height) of all images, so the view can say "user jumped to height 10,000 - I need the visible images"
 #(Zoom is gonna mess with that. Sigh).
 
-#Actually subclassing filelist is probably dangerous because that means dynamic replacement. And keeping in sync.
-#Maybe that can be avoided? Webtoon needs a message handler for opening arbitrary images. That can just always exist, and only wt uses it.
+#Don't make subclasses. I think I do need a "mode" state thing.
+#When switching canvas types, fire a message that tells the filelist how to work.
+#_every_ method of selecting an item in dual page made needs to potentially open the next page,
+#and the next/prev behavior differs based on mode. That's easier, because I _think_ only one function relies on current selection
+#-No, that won't work well for webtoon mode. It requires knowledge of the canvas.
+#Since it needs to say how much extra height is needed.
+#Does it need to work for webtoon mode?
 
 #The first thing to do is _probably_ to just calculate and store all of the dimensions, which I currently have no way to do.
 
@@ -58,7 +63,9 @@ class FileListController(object):
         Publisher.subscribe(self.on_move_file, 'file_list.move_file')
         self.pending_request = None
         self._last_opened_item = None
+        "Used to determine _direction"
         self._direction = 1
+        "1 if moving forwards, -1 if moving backwards. Used for cache preloading"
         self.show_hidden = False
         self._set_container(start_container)
         
@@ -125,12 +132,11 @@ class FileListController(object):
         if item.typ == ItemType.IMAGE:
             log.debug(f"fl: requesting load for {item_index}")
             Publisher.sendMessage('canvas.load.img', container=container, item=item, preload=False)
+
+            self._direction = 1 if self._last_opened_item is None or item_index >= self._last_opened_item else -1
+
             #If cache enabled, additionally send preload requests.
             if meta.CACHE_ENABLED:
-                if self._last_opened_item is None or item_index >= self._last_opened_item:
-                    self._direction = 1
-                else:
-                    self._direction = -1
                 for i in range(meta.PREFETCH_COUNT):
                     idx = item_index + ((i + 1) * self._direction)
                     if 0 < idx < len(container.items) and container.items[idx].typ == ItemType.IMAGE:
@@ -173,6 +179,16 @@ class FileListController(object):
         container = self.model.container
         nindex = container.selected_item_index + skip
         self.select_index(nindex)
+
+    def select_next_group(self, skip: int) -> None:
+        #This should only apply for dual mode. Webtoon will need to do its own thing and not ever call *next.
+        #`container.selected_item_index` is the main selection. There may be a "secondary selection", which _should_ always be idx+1
+        #if secondary is None, going forward, Request the next item and potentially the one after that.
+        #If secondary is not None, going forward, request the item after secondary and potentially the one after that.
+        #No sec, backwards: Request the previous item and potentially the one after that.
+        #Sec, backwards: Request the previous item and potentially the one after that.
+        #    (so backwards is always the same)
+        pass
 
     def open_selected_container(self) -> None:
         container = self.model.container

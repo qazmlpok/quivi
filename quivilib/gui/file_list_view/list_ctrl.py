@@ -17,6 +17,8 @@ def _handle_error(exception, args, kwargs):
     self.handle_error(exception)
 
 
+#TODO: In multi view (webtoon/dual page), this should show which items are indirectly selected. I don't know that this can be done.
+#It's probably possible to do multi-select, but they should look different and I suspect they won't.
 class FileList(wx.ListCtrl, FileListViewBase):
     def __init__(self, parent):
         wx.ListCtrl.__init__(
@@ -70,12 +72,12 @@ class FileList(wx.ListCtrl, FileListViewBase):
         item = self.GetItem(index, col)
         return item.GetText()
 
-    def OnGetItemText(self, item: int, col: int):
-        if col == 0:
+    def OnGetItemText(self, item: int, column: int):
+        if column == 0:
             return self.container.get_item_name(item)
-        elif col == 1:
+        elif column == 1:
             return self.container.get_item_extension(item)
-        elif col == 2:
+        elif column == 2:
             date = self.container.get_item_last_modified(item)
             if date:
                 return date.strftime('%c')
@@ -170,13 +172,11 @@ class FileList(wx.ListCtrl, FileListViewBase):
         #TODO: (1,?) Fix: When making window smaller, a horizontal scroll
         #    appears sometimes. It shouldn't.
         width = self.GetClientSize()[0]
-        used_width = sum(self.GetColumnWidth(i) for i
-                         in range(1, self.GetColumnCount()))
+        used_width = sum(self.GetColumnWidth(i) for i in range(1, self.GetColumnCount()))
         self.SetColumnWidth(0, width - used_width - 5)
         
     def save(self, settings_lst: list[tuple[str, str, str]]):
-        widths = ','.join(str(self.GetColumnWidth(i))
-                          for i in range(self.GetColumnCount()))
+        widths = ','.join(str(self.GetColumnWidth(i)) for i in range(self.GetColumnCount()))
         settings_lst.append(('Window', 'FileListColumnsWidth', widths))
     
     def load(self, settings: Settings):

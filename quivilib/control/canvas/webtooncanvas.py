@@ -4,7 +4,6 @@ from quivilib.control.cache import ImageCacheLoaded
 from quivilib.control.canvas.canvas import CanvasController
 from quivilib.interface.canvasadapter import CanvasLike
 from quivilib.model import Settings
-from quivilib.model.canvas.canvas import PaintedRegion
 from quivilib.model.canvas.webtooncanvas import WebtoonCanvas
 
 
@@ -20,13 +19,6 @@ class DualPageCanvasController(CanvasController):
             oldcanvas = oldcontroller.canvas
         canvas = WebtoonCanvas('canvas', settings, oldcanvas)
         super().__init__(view, canvas, settings, oldcontroller)
-
-    def on_canvas_painted(self, *, dc: wx.DC, painted_region: PaintedRegion):
-        pass
-
-    def close_img(self):
-        #webtoon/dual only
-        pass
 
     def on_request_open_image(self, *, container, item, preload=False):
         #Do something
