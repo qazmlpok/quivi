@@ -169,8 +169,7 @@ class FileList(wx.ListCtrl, FileListViewBase):
         #event.Veto()
         
     def _adjust_columns(self):
-        #TODO: (1,?) Fix: When making window smaller, a horizontal scroll
-        #    appears sometimes. It shouldn't.
+        #TODO: (1,?) Fix: When making window smaller, a horizontal scroll appears sometimes. It shouldn't.
         width = self.GetClientSize()[0]
         used_width = sum(self.GetColumnWidth(i) for i in range(1, self.GetColumnCount()))
         self.SetColumnWidth(0, width - used_width - 5)

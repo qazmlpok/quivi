@@ -132,9 +132,7 @@ class FileListController(object):
         if item.typ == ItemType.IMAGE:
             log.debug(f"fl: requesting load for {item_index}")
             Publisher.sendMessage('canvas.load.img', container=container, item=item, preload=False)
-
             self._direction = 1 if self._last_opened_item is None or item_index >= self._last_opened_item else -1
-
             #If cache enabled, additionally send preload requests.
             if meta.CACHE_ENABLED:
                 for i in range(meta.PREFETCH_COUNT):

@@ -76,6 +76,7 @@ class RarFileExternal(CompressedFileFormat):
         return ext.lower() in ['.rar', '.cbr']
 
     def __init__(self, path: Path) -> None:
+        super().__init__(path)
         #Import here to delay creation of the temp dir until it's needed.
         super().__init__(path)
         import rarfile

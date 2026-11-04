@@ -21,10 +21,12 @@ class ImageCacheLoadRequest(object):
     """ Data class containing the necessary information for loading an image
     i.e. the physical path.
     """
+
     def __init__(self, container: BaseContainer, item: Item) -> None:
         self.container = container
         self.item = item
         self.path = item.path
+
     def __eq__(self, other: object):
         if not other:
             return False
@@ -49,7 +51,7 @@ class ImageCacheLoaded(ImageCacheLoadRequest):
         self.item_index = self.container.items.index(self.item)
         f = self.container.open_image(self.item_index)
         assert f is not None, "Failed to open image from container"
-        #can't use "with" because not every file-like object used here supports it
+        # can't use "with" because not every file-like object used here supports it
         try:
             with DebugTimer(f'Cache: {self.path.name}'):
                 img = image.open_img(f, self.path, delay=True)
@@ -138,7 +140,6 @@ class ImageCache(object):
         This requires opening the images, but not loading the bitmap data."""
         with self.s_lock:
             self.size_queue.insert(0, request)
-
     def on_image_loaded(self, request: ImageCacheLoaded) -> None:
         """ Called by the forked thread after the image is loaded. Handles the queue and message passing.
         """
@@ -176,7 +177,6 @@ class ImageCache(object):
                 self.image_sizes[request.item_index] = (img.base_width, img.base_height,)
                 log.debug(f"main: img {request.item_index} ({request.path}) dimensions: {img.base_width}x{img.base_height}")
             print("Currently", self.image_sizes)
-
     def on_flush(self) -> None:
         """ Clear out the cache.
         Invoked by message passing.
@@ -225,7 +225,7 @@ class ImageCache(object):
         Invoked by message passing.
         """
         log.debug('main: on closed')
-        #log.debug('main: clearing pending...')
+        # log.debug('main: clearing pending...')
         self.on_clear_pending()
         self.shutdown = True
         log.debug('main: releasing...')

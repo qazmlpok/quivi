@@ -82,9 +82,11 @@ class Canvas(object):
         self._sendMessage(f'{self.name}.image.loaded', img=self.img)
         self._sendMessage(f'{self.name}.changed')
 
-    def set_img_callback(self, img: ImageHandler):
+    def set_img_callback(self, img: ImageHandler|None):
         """Sets the callback on self.img. This is used so that when the underlying image changes
         (due to animation or the cairo delayed resize), the canvas knows to re-draw the image"""
+        if img is None:
+            return
         def load_cb(who: ImageHandler):
             if self.img_is_active(who):
                 if self.shutdown:
