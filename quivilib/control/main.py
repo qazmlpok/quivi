@@ -47,7 +47,7 @@ class MainController(object):
             pass
         
         if meta.DEBUG:
-            log.basicConfig(encoding='utf8')
+            log.basicConfig()
             log_file = Path(wx.StandardPaths.Get().GetUserDataDir()) / self.LOG_FILE_NAME
             fh = log.FileHandler(log_file, mode='w', encoding='utf8')
             fh.setLevel(meta.LOG_LEVEL)
@@ -312,7 +312,7 @@ class MainController(object):
         container.delete_self(self.view)
         Publisher.sendMessage("cache.flush")
 
-    def delete_image(self, direct=True):
+    def delete_image(self, direct=True) -> None:
         """ Deletes the currently opened image. Only works when viewing a directory of images - there's no attempt to modify zip archives.
         The `direct` parameter is true if this was called directly via command, false if called by `delete`. This only affects messaging.
         """
