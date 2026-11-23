@@ -262,6 +262,8 @@ class MainWindow(wx.Frame):
     
     def on_open_wallpaper_dialog(self, *, choices: list[str], color: wx.Colour):
         from quivilib.gui.wallpaper import WallpaperDialog
+        #TODO: The wp controller is created in MainController on app startup. Can this be done on-demand instead?
+        #Creating it at startup creates some weirdness with setting the view.
         dialog = WallpaperDialog(self, choices, color)
         dialog.ShowModal()
         dialog.Destroy()

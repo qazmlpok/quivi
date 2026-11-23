@@ -10,7 +10,7 @@ class WallpaperCanvas(BaseCanvas):
     It includes some additional fit modes that don't make sense for the standard image display.
     """
     def __init__(self, settings):
-        super().__init__('wpcanvas', settings)
+        super().__init__('wpcanvas', None, settings)
         self.tiled = False
         #Wallpaper canvas won't include settings.
         self._get_str_setting = lambda x: ''

@@ -17,7 +17,7 @@ STICKY_LIMIT = 2
 
 
 class BaseCanvas(object):
-    def __init__(self, name: str, settings, oldobj: 'BaseCanvas|None' = None) -> None:
+    def __init__(self, name: str, view: CanvasLike, settings, oldobj: 'BaseCanvas|None' = None) -> None:
         self.name = name
         if settings:
             self._get_str_setting: Callable[str, int] = partial(settings.get, 'Options')
@@ -36,28 +36,12 @@ class BaseCanvas(object):
             self._left = oldobj._left
             self._top = oldobj._top
             self.sticky = oldobj.sticky
-        self.view: CanvasLike = None
+        self.view: CanvasLike = view
         self._sendMessage(f'{self.name}.zoom.changed', zoom=self._zoom)
         self.shutdown = False
 
     def _sendMessage(self, topic, **kwargs):
         Publisher.sendMessage(topic, **kwargs)
-        
-    def set_view(self, view: CanvasLike):
-        """Set the physical canvas view being used.
-        
-        Model components should not know anything about the view, but
-        Canvas has to be a exception. It needs to know the size of the physical
-        canvas used to draw the image.
-        
-        The view isn't passed in the constructor because that would
-        require the view to be passed to the model.App object. Instead,
-        it is set by the MainController.
-        
-        @param view: the physical canvas
-        @type view: an object with 'width' and 'height' attributes
-        """
-        self.view = view
 
     @property
     def view_width(self):

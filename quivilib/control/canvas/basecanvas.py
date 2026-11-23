@@ -17,7 +17,6 @@ class BaseCanvasController(object):
     def __init__(self, name: str, view: CanvasLike, canvas: BaseCanvas):
         self.name = name
         self.canvas = canvas
-        self.canvas.set_view(view)
         self.view = view
         Publisher.subscribe(self.on_canvas_painted, f'{self.name}.painted')
         Publisher.subscribe(self.on_canvas_resized, f'{self.name}.resized')

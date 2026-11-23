@@ -32,7 +32,7 @@ class CanvasController(BaseCanvasController):
         oldcanvas = None
         if oldcontroller is not None:
             oldcanvas = oldcontroller.canvas
-        canvas = Canvas(settings, oldcanvas)
+        canvas = Canvas(view, settings, oldcanvas)
         super().__init__('canvas', view, canvas=canvas)
 
         self.pending_request: ImageCacheLoadRequest|None = None

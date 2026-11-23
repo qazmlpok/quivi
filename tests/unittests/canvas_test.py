@@ -9,12 +9,11 @@ from tests.unittests.mock.mock_image import MockImage
 
 class Test(unittest.TestCase):
     def setUp(self):
-        self.c = Canvas(Settings('invalidfile'))
-        class View(object):
+        class View():
             def __init__(self):
                 self.width = self.height = 0
         self.v = View()
-        self.c.set_view(self.v)
+        self.c = Canvas(self.v, Settings('invalidfile'))
         self.im = MockImage()
         self.c.img = self.im
 
@@ -234,7 +233,8 @@ class WallpaperTest(unittest.TestCase):
             def __init__(self):
                 self.width = self.height = 0
         self.v = View()
-        self.c.set_view(self.v)
+        #TODO: wpcanvas still doesn't accept view in the constructor
+        self.c.view = self.v
         self.im = MockImage()
         self.c.img = self.im
 
