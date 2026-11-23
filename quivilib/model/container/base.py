@@ -50,7 +50,9 @@ class BaseContainer(object):
         Publisher.sendMessage('container.changed', container=self)
 
     def open_container(self, item_index: int) -> 'BaseContainer':
-        #Import here to avoid circular import
+        """Open a new container from this container's contents. Specifically, a directory or zipfile within the current dir/zip.
+        Returns the new container."""
+        # Need to import here to avoid circular import
         from quivilib.model.container.directory import DirectoryContainer
         from quivilib.model.container.compressed import CompressedContainer
         item = self.items[item_index]
@@ -119,7 +121,7 @@ class BaseContainer(object):
     def get_item_path(self, item_index: int) -> Path:
         return self.items[item_index].path
     
-    def get_item_last_modified(self, item_index):
+    def get_item_last_modified(self, item_index: int):
         return self.items[item_index].last_modified
 
     @property

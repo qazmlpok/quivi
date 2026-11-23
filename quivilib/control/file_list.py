@@ -22,7 +22,7 @@ from quivilib.util import DebugTimer
 log = logging.getLogger('control.file_list')
 
 
-def _ask_delete_favorite(window, path):
+def _ask_delete_favorite(window, path: Path):
     dlg = wx.MessageDialog(window, _('''The file or directory "%s" couldn't be found. Remove the favorite?''') % path.name,
                            _("Favorite not found"), wx.YES_NO | wx.ICON_QUESTION)
     res = dlg.ShowModal()
@@ -30,6 +30,11 @@ def _ask_delete_favorite(window, path):
     return res
 
 class FileListController(object):
+    """Manages the currently opened container (i.e. a zipfile or a directory).
+    Not directly displayed but sends messages to the list_ctrl and other widgets.
+    There is always exactly one open container. The container may contain no images.
+    The container may also be a zip nested within another zip, but from this class's perspective that's only one file.
+    """
     def __init__(self, model: App, start_container: BaseContainer):
         self.model = model
         Publisher.subscribe(self.on_file_list_activated, 'file_list.activated')
@@ -78,7 +83,7 @@ class FileListController(object):
         is_placeholder = favorite.page is not None
         try:
             self._open_path(favorite.path, is_placeholder)
-            if is_placeholder:
+            if is_placeholder and favorite.page is not None:
                 #Bypass the default page open and manually select the saved index.
                 #Otherwise it will try to load the cover page and the selected page.
                 #TODO: Would calling open_path on the direct image work better?
@@ -286,6 +291,9 @@ class FileListController(object):
         event.Check(self.show_hidden)
         
     def _open_virtual_path(self, container: BaseContainer, paths: list[str]) -> BaseContainer:
+        """A virtual path is a path that treats a zip file like a directory, effectively like "file.zip/01.png" (not the actual format).
+        Note that this code block is only used to open the virtual container directly, e.g. through a favorite. Navigating through the list_ctrl uses a different code path.
+        """
         if not paths:
             return container
         path = Path(paths[0])

@@ -172,6 +172,9 @@ class CompressedContainer(BaseContainer):
         return parent
     
     def open_container(self, item_index: int) -> BaseContainer:
+        """Open a new container from this container's contents.
+        Zipfiles within zipfiles are special and have a dedicated container type.
+        """
         item = self.items[item_index]
         if item.typ == ItemType.COMPRESSED:
             temp_file = self._save_container(item)

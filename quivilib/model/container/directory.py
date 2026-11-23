@@ -11,7 +11,7 @@ from quivilib.model.container.root import RootContainer
 from typing import IO
 
 
-def _is_hidden(path) -> bool:
+def _is_hidden(path: Path) -> bool:
     if sys.platform == 'win32':
         import win32api
         import win32con
@@ -31,7 +31,7 @@ class DirectoryContainer(BaseContainer):
         self.path = directory.resolve()
         BaseContainer.__init__(self, sort_order, show_hidden)
         Publisher.sendMessage('container.opened', container=self)
-                
+
     def _list_paths(self) -> list[tuple[Path, datetime|None]]:
         paths = []
         for path in self.path.iterdir():
@@ -46,7 +46,7 @@ class DirectoryContainer(BaseContainer):
             paths.append((path, last_modified))
         paths.insert(0, (Path('..'), None))
         return paths
-            
+
     @property
     def name(self):
         name = self.path.name
@@ -56,7 +56,7 @@ class DirectoryContainer(BaseContainer):
             else:
                 return '/'
         return self.path.name
-       
+
     def open_parent(self) -> BaseContainer:
         parent: BaseContainer
         p = self.path.parent
@@ -67,11 +67,11 @@ class DirectoryContainer(BaseContainer):
             parent = DirectoryContainer(self.path.parent, self._sort_order, self.show_hidden)
         parent.selected_item = self.path
         return parent
-    
+
     def open_image(self, item_index: int) -> IO[bytes]:
         img = self.items[item_index].path.open('rb')
         return img
-    
+
     def can_delete_contents(self) -> bool:
         can_delete = False
         index = self.selected_item_index
@@ -85,7 +85,7 @@ class DirectoryContainer(BaseContainer):
     def delete_image(self, index: int, window) -> None:
         path = self.items[index].path
         BaseContainer._delete_file(path, window)
-    
+
     @property
     def universal_path(self) -> Path|None:
         return self.path
