@@ -86,7 +86,7 @@ class Settings(RawConfigParser):
                 self.set(section, option, value)
         return defaults
     
-    def set(self, section: str, option: str, value: str|None = None):
+    def set(self, section: str, option: str, value: str|None = None) -> None:
         RawConfigParser.set(self, section, option, str(value))
         try:
             Publisher.sendMessage(f'settings.changed.{section}.{option}', settings=self)

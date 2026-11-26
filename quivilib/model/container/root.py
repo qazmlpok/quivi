@@ -33,7 +33,7 @@ class RootContainer(BaseContainer):
     def open_parent(self) -> BaseContainer:
         return self
     
-    def can_delete_contents(self) -> bool:
+    def can_delete_contents(self, index: int) -> bool:
         return False
     def can_delete_self(self) -> bool:
         return False

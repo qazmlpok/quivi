@@ -48,7 +48,7 @@ class SavedPaths(object):
         return not ('|' in testname or '|' in testpath)
 
 class SavedPath:
-    def __init__(self, name, path):
+    def __init__(self, name, path: Path):
         self.name = name
         self.path = path
 
@@ -81,7 +81,7 @@ class SavedPath:
         
     def __hash__(self):
         return hash(self.getKey())
-    def __eq__(self, other):
+    def __eq__(self, other: object):
         return isinstance(other, self.__class__) and self.path == other.path and self.name == other.name
         
     def __lt__(self, other):

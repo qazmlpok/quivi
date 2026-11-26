@@ -130,9 +130,10 @@ class CompressedContainer(BaseContainer):
         archive: CompressedFileFormat|None = None
         for zipclass in classes:
             try:
-                archive = zipclass(self._path)
+                _archive = zipclass(self._path)
                 #this will force an exception if it's not the right type of file
-                archive.list_files()
+                _archive.list_files()
+                archive = _archive
                 break
             except Exception as e:
                 if firstExcep is None:
@@ -168,7 +169,6 @@ class CompressedContainer(BaseContainer):
 
     def open_parent(self) -> BaseContainer:
         parent = DirectoryContainer(self._path.parent, self._sort_order, self.show_hidden)
-        parent.selected_item = self._path
         return parent
     
     def open_container(self, item_index: int) -> BaseContainer:
@@ -203,7 +203,7 @@ class CompressedContainer(BaseContainer):
     def universal_path(self) -> Path|None:
         return self.path
     
-    def can_delete_contents(self) -> bool:
+    def can_delete_contents(self, index: int) -> bool:
         return False
     def can_delete_self(self) -> bool:
         return True
@@ -304,7 +304,7 @@ class VirtualCompressedContainer(CompressedContainer):
     def name(self):
         return self._name
     
-    def can_delete_contents(self) -> bool:
+    def can_delete_contents(self, index: int) -> bool:
         return False
     def can_delete_self(self) -> bool:
         return False

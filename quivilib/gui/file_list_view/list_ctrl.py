@@ -116,12 +116,13 @@ class FileList(wx.ListCtrl, FileListViewBase):
             #called with an index possibly bigger than the item count
             self.SetItemState(0, 0, wx.LIST_STATE_SELECTED | wx.LIST_STATE_FOCUSED)
         #This is required to clear any previous selection
-        sel = self.container.selected_item_index
+        #TODO: Need a new source for this.
+        #sel = self.container.selected_item_index
         self.SetItemCount(0)
         self.SetItemCount(len(self.container.items))
         self.Refresh()
-        if sel >= 0:
-            self.on_selection_changed(idx=sel, item=self.container.selected_item)
+        #if sel >= 0:
+        #    self.on_selection_changed(idx=sel, item=self.container.selected_item)
         
     def flush_icon_cache(self):
         self.icon_cache = {}

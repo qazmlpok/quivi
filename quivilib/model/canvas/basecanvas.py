@@ -96,6 +96,12 @@ class BaseCanvas(object):
             self._sendMessage(f'{self.name}.changed')
             self._sendMessage(f'{self.name}.image.loaded', img=None)
 
+    def select_index(self, nindex: int) -> None:
+        pass
+
+    def select_next(self, skip: int) -> None:
+        pass
+
     def is_spread(self, img: ImageHandler):
         """ Determine if the given image is a spread - two manga pages joined together as a single image
         Typical manga page aspect ratio is about 1:1.4 (taller than wide). Joining doubles width, giving about 1.4:1 instead.

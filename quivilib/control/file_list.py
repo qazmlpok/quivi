@@ -11,7 +11,7 @@ from quivilib.control.cache import ImageCacheLoadRequest
 from quivilib.i18n import _
 from quivilib.meta import PATH_SEP
 from quivilib.model import App
-from quivilib.model.container import ItemType, get_supported_extensions as get_supported_container_extensions, SortOrder
+from quivilib.model.container import ItemType, get_supported_extensions as get_supported_container_extensions, SortOrder, Item
 from quivilib.model.container.base import BaseContainer
 from quivilib.model.container.compressed import CompressedContainer
 from quivilib.model.container.directory import DirectoryContainer
@@ -37,6 +37,7 @@ class FileListController(object):
     """
     def __init__(self, model: App, start_container: BaseContainer):
         self.model = model
+        self._selected_item: Item | None = None
         Publisher.subscribe(self.on_file_list_activated, 'file_list.activated')
         Publisher.subscribe(self.on_file_list_selected, 'file_list.selected')
         Publisher.subscribe(self.on_file_list_column_clicked, 'file_list.column_clicked')
@@ -55,14 +56,17 @@ class FileListController(object):
         
     def on_file_list_activated(self, *, index: int):
         container = self.model.container
-        if container.items[index].typ != ItemType.IMAGE:
+        item = container.items[index]
+        if item.typ == ItemType.PARENT:
+            self.open_parent()
+        elif item.typ != ItemType.IMAGE:
             opened = container.open_container(index)
             if opened:
                 self._set_container(opened)
             
     def on_file_list_selected(self, *, index: int):
         container = self.model.container
-        container.selected_item = index
+        self.set_selection(index)
         if container.items[index].typ == ItemType.IMAGE:
             self.open_item(index)
             
@@ -75,7 +79,7 @@ class FileListController(object):
             obj.path = self.model.container.get_item_path(obj.idx)
         else:
             obj.path = None
-            
+
     def on_container_item_changed(self, *, index: int):
         self.open_item(index)
 
@@ -130,6 +134,7 @@ class FileListController(object):
         parent = container.open_parent()
         if parent and parent is not container:
             self._set_container(parent)
+            self.set_selection(container.path)
 
     def open_directory(self) -> None:
         class Request():
@@ -144,23 +149,23 @@ class FileListController(object):
         container = self.model.container
         #Notice that it works even if no item is selected (item = -1)
         if 0 <= nindex < container.item_count:
-            container.selected_item = nindex
+            self.set_selection(nindex)
             if container.items[nindex].typ == ItemType.IMAGE:
                 self.open_item(nindex)
     
     def select_next(self, skip: int) -> None:
         container = self.model.container
-        nindex = container.selected_item_index + skip
+        nindex = self.selected_item_index + skip
         self.select_index(nindex)
 
     def open_selected_container(self) -> None:
         container = self.model.container
-        index = container.selected_item_index
+        index = self.selected_item_index
         if container.items[index].typ != ItemType.IMAGE:
             container = container.open_container(index)
             self._set_container(container)
             
-    def open_sibling(self, skip) -> None:
+    def open_sibling(self, skip: int) -> None:
         Publisher.sendMessage('gui.freeze')
         try:
             container = self.model.container
@@ -184,7 +189,7 @@ class FileListController(object):
         self.refresh()
         nindex = deleted_index if self._direction == 1 else deleted_index - 1
         nindex = max(1, min(nindex, len(container.items) - 1))
-        container.selected_item = nindex 
+        self.set_selection(nindex)
         if container.items[nindex].typ == ItemType.IMAGE:
             self.open_item(nindex)
 
@@ -226,9 +231,9 @@ class FileListController(object):
         #Reopen to the old position.
         #I think _open_path could do everything, including the img re-open but I don't trust that block of code.
         cont = CompressedContainer(new_path, sort_order, show_hidden)
-        #This will send an event but it should be harmless.
-        cont.selected_item = selection
         self._set_container(cont, True)
+        # This will send an event but it should be harmless.
+        self.set_selection(selection)
         
         #The cache is _effectively_ invalidated. This is because a request is the container plus path.
         #Tell the cache to update references to avoid this issue
@@ -263,9 +268,9 @@ class FileListController(object):
         elif path.is_file() and path.suffix.lower() in get_supported_image_extensions():
             container = DirectoryContainer(path.parent, sort_order, show_hidden)
             self.model.container = container
-            container.selected_item = path
-            if container.selected_item_index != -1:
-                self.open_item(container.selected_item_index)
+            self.set_selection(path)
+            if self.selected_item_index != -1:
+                self.open_item(self.selected_item_index)
         elif path.is_file() and path.suffix.lower() in get_supported_container_extensions():
             container = CompressedContainer(path, sort_order, show_hidden)
             self._set_container(container, skip_open)
@@ -275,14 +280,45 @@ class FileListController(object):
             if root_container_path.is_file():
                 root_container = CompressedContainer(root_container_path, sort_order, show_hidden)
                 container = self._open_virtual_path(root_container, paths[1:])
-                if container.selected_item_index == -1:
+                if self.selected_item_index == -1:
                     self._set_container(container, skip_open)
                 else:
                     self.model.container = container
-                    self.open_item(container.selected_item_index)
+                    self.open_item(self.selected_item_index)
             else:
                 raise FileNotFoundError(_('File or directory does not exist'))
-            
+
+    def set_selection(self, item: int|Path|Item):
+        items = self.model.container.items
+        old_selected_item = self._selected_item
+        if isinstance(item, int):
+            self._selected_item = items[item]
+        elif isinstance(item, Path):
+            lst = [i for i in items if i.path.name == item.name]
+            if lst:
+                self._selected_item = lst[0]
+        else:
+            if item in items:
+                self._selected_item = item
+            else:
+                raise RuntimeError("Invalid item set as selected")
+        if self._selected_item and self._selected_item != old_selected_item:
+            idx = items.index(self._selected_item)
+            Publisher.sendMessage('container.selection_changed', idx=idx, item=self._selected_item)
+
+    @property
+    def selected_item(self):
+        return self._selected_item
+
+    @property
+    def selected_item_index(self):
+        if self._selected_item is None:
+            return -1
+        try:
+            return self.model.container.items.index(self._selected_item)
+        except ValueError:
+            return -1 
+
     def toggle_show_hidden(self) -> None:
         self.show_hidden = not self.show_hidden
         self.refresh()
@@ -297,16 +333,19 @@ class FileListController(object):
         if not paths:
             return container
         path = Path(paths[0])
-        container.selected_item = path
-        if container.selected_item_index == -1:
+        self.set_selection(path)
+        item = self._selected_item
+        print("Selection", item)
+        if item is None:
             return container
         else:
-            if container.selected_item.typ == ItemType.IMAGE:
+            if item.typ == ItemType.IMAGE:
                 return container
             else:
-                container = container.open_container(container.selected_item_index)
+                container = container.open_container(self.selected_item_index)
                 return self._open_virtual_path(container, paths[1:])
-        
+
+    #TODO: Check calls, see if skip_open can be removed and the caller handle it instead
     def _set_container(self, container: BaseContainer, skip_open=False) -> None:
         if self.model.container is not None:
             self.model.container.close_container()
@@ -316,15 +355,15 @@ class FileListController(object):
         if not skip_open:
             for idx, item in enumerate(self.model.container.items):
                 if item.typ == ItemType.IMAGE:
-                    if should_open_first and self.model.container.selected_item_index == -1:
-                        self.model.container.selected_item = idx
+                    if should_open_first and self.selected_item_index == -1:
+                        self.set_selection(idx)
                         self.open_item(idx)
                     else:
                         request = ImageCacheLoadRequest(self.model.container, item)
                         log.debug("fl: requesting prefetch of first image in container...")
                         Publisher.sendMessage('cache.load_image', request=request)
                     break
-        if should_open_first and self.model.container.selected_item_index == -1:
+        if should_open_first and self.selected_item_index == -1:
             idx = -1
             if len(self.model.container.items) > 0:
                 idx = 0
@@ -332,4 +371,4 @@ class FileListController(object):
                     if len(self.model.container.items) > 1:
                         idx = 1
             if idx != -1:
-                self.model.container.selected_item = idx
+                self.set_selection(idx)

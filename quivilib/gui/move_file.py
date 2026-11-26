@@ -232,14 +232,14 @@ if __name__ == '__main__':
     app = wx.App(False)
     #Need something that can work as fake saved_folders.
     #Or maybe it should be the saved paths extracted from the settings.
-    #-This is no longer just a list of tuples.
+    #TODO: This is no longer just a list of tuples.
     saved_folders = [('One', 'E:/temp'),('Two', 'E:/temp/temp'),('Three', 'E:/temp/temp/temp'),('Four_but also this is much longer', 'E:/temp/temp/temp/temp'),]
     dlg = MoveFileDialog(None, saved_folders)
-    if dialog.ShowModal() == wx.ID_OK:
-        path = Path(dialog.GetPath())
+    if dlg.ShowModal() == wx.ID_OK:
+        path = Path(dlg.GetPath())
         print(f"Selected: {path}")
     else:
         print("Cancel clicked.")
-    dialog.Destroy()
+    dlg.Destroy()
 
 

@@ -13,7 +13,6 @@ from typing import IO
 
 class BaseContainer(object):
     def __init__(self, sort_order: SortOrder, show_hidden: bool) -> None:
-        self._selected_item: Item|None = None
         self.items: list[Item] = []
         self._name: str
         self._sort_order = sort_order
@@ -70,20 +69,15 @@ class BaseContainer(object):
         pass
 
     def refresh(self, show_hidden: bool) -> None:
+        """Calculate self.items"""
         self.show_hidden = show_hidden
         paths = self._list_paths()
-        self.items = []
-        old_selected_item = self._selected_item
-        self._selected_item = None
-        selected_item = None
         for path, last_modified in paths:
             try:
                 item = Item(path, last_modified, not self.virtual_files, None)
                 self.items.append(item)
             except UnsupportedPathError:
                 continue
-            if old_selected_item == item:
-                selected_item = self.items[-1]
             #TODO: (2,3) Test: check is exceptions can be thrown inside the loop
         
         #Fill in additional item info
@@ -91,12 +85,6 @@ class BaseContainer(object):
             item.full_path = self.get_item_path(idx)
         
         self.sort_order = self._sort_order
-        if selected_item:
-            #TODO: (1,4) Improve: check if item has really changed before sending message?
-            #i.e., file has been modified (but it's probably overkill)
-            self.selected_item = selected_item
-            if selected_item.typ == ItemType.IMAGE:
-                Publisher.sendMessage('container.item.changed', index=self.items.index(selected_item))
 
     @property
     def item_count(self):
@@ -125,41 +113,10 @@ class BaseContainer(object):
         return self.items[item_index].last_modified
 
     @property
-    def selected_item(self):
-        return self._selected_item
-
-    @selected_item.setter
-    def selected_item(self, item: int|Path|Item) -> None:
-        old_selected_item = self._selected_item
-        if isinstance(item, int):
-            self._selected_item = self.items[item]
-        elif isinstance(item, Path):
-            lst = [i for i in self.items if i.path.name == item.name]
-            if lst:
-                self._selected_item = lst[0]
-        else:
-            if item in self.items:
-                self._selected_item = item
-            else:
-                raise RuntimeError("Invalid item set as selected")
-        if self._selected_item and self._selected_item != old_selected_item:
-            idx = self.items.index(self._selected_item)
-            Publisher.sendMessage('container.selection_changed', idx=idx, item=self._selected_item)
-
-    @property
-    def selected_item_index(self):
-        if self._selected_item is None:
-            return -1
-        try:
-            return self.items.index(self._selected_item)
-        except ValueError:
-            return -1 
-
-    @property
     def virtual_files(self) -> bool:
         return False
     
-    def can_delete_contents(self) -> bool:
+    def can_delete_contents(self, index: int) -> bool:
         """ Return true if this container allows deleting contents (zip files could but don't, for example). """
         raise NotImplementedError()
 

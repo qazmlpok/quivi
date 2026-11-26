@@ -56,12 +56,13 @@ class QuiviThumbnailCtrl(tc.ThumbnailCtrl, FileListViewBase):
         Publisher.sendMessage('file_list.activated', index=self.GetSelection())
     def on_container_changed(self, *, container: BaseContainer):
         self.container = container
-        sel = self.container.selected_item_index
+        #TODO: Need a new source for this
+        #sel = self.container.selected_item_index
         self._delayed_load = not self.Parent.is_thumbnails()
-        if not self._delayed_load:
-            self._scrolled.ShowContainer(self.container, True)
-            if sel >= 0:
-                self.on_selection_changed(idx=sel, item=self.container.selected_item)
+        #if not self._delayed_load:
+        #    self._scrolled.ShowContainer(self.container, True)
+        #    if sel >= 0:
+        #        self.on_selection_changed(idx=sel, item=self.container.selected_item)
         
     def on_selection_changed(self, *, idx: int, item):
         if not self._delayed_load:

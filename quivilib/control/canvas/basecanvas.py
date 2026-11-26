@@ -77,7 +77,7 @@ class BaseCanvasController(object):
         """Hack for wallpaper, which doesn't have settings"""
         return False
 
-    # Passthru methods to the model Canvas
+    #region Passthru to model
     def copy_to_clipboard(self):
         return self.canvas.copy_to_clipboard()
 
@@ -86,6 +86,13 @@ class BaseCanvasController(object):
 
     def get_img(self):
         return self.canvas.img
+
+    def select_index(self, nindex: int) -> None:
+        self.canvas.select_index(nindex)
+
+    def select_next(self, skip: int) -> None:
+        self.canvas.select_next(skip)
+    #endregion
 
     # Drawing
     def on_canvas_resized(self):

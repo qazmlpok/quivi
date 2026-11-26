@@ -65,16 +65,14 @@ class DirectoryContainer(BaseContainer):
             parent = RootContainer(self.sort_order, self.show_hidden)
         else:
             parent = DirectoryContainer(self.path.parent, self._sort_order, self.show_hidden)
-        parent.selected_item = self.path
         return parent
 
     def open_image(self, item_index: int) -> IO[bytes]:
         img = self.items[item_index].path.open('rb')
         return img
 
-    def can_delete_contents(self) -> bool:
+    def can_delete_contents(self, index: int) -> bool:
         can_delete = False
-        index = self.selected_item_index
         if index != -1:
             if self.items[index].typ in (ItemType.IMAGE, ItemType.COMPRESSED):
                 can_delete = True
