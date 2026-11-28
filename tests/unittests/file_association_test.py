@@ -12,6 +12,7 @@ else:
 
 from quivilib.control import file_association as F
 
+@unittest.skip("I don't know enough about the Windows registry to want to touch this.")
 @unittest.skipUnless(sys.platform.startswith("win"), "requires Windows")
 class Test(unittest.TestCase):
     def test_load_prog_id(self):

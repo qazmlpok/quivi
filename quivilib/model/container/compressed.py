@@ -3,7 +3,7 @@ import os
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Protocol, IO
+from typing import Protocol, IO, Sequence
 from zipfile import ZipFile as PyZipFile, ZipInfo
 
 from pubsub import pub as Publisher
@@ -146,7 +146,7 @@ class CompressedContainer(BaseContainer):
         super().__init__(sort_order, show_hidden)
         Publisher.sendMessage('container.opened', container=self)
 
-    def _list_paths(self) -> list[tuple[Path, datetime|None]]:
+    def _list_paths(self) -> Sequence[tuple[Path, datetime|None]]:
         paths: list[tuple[Path, datetime|None]] = []
         for path, last_modified in self.file.list_files():
             if not self.show_hidden and _is_hidden(path):

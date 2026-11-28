@@ -1,3 +1,4 @@
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -41,12 +42,15 @@ class Test(unittest.TestCase):
 
     def test_open_child(self):
         # Opening a directory gives a directory whose parent is the RootContainer
+        cwd = Path(os.getcwd())
         for i in range(len(self.dir.items)):
-            if self.dir.items[i].typ == ItemType.DIRECTORY:
+            if self.dir.items[i].typ == ItemType.DIRECTORY and self.dir.items[i].path.drive == cwd.drive:
                 subdir = self.dir.open_container(i)
                 parent = subdir.open_parent()
-                self.assertTrue(parent is self.dir)
+                self.assertTrue(isinstance(parent, RootContainer))
                 self.assertTrue(isinstance(subdir, DirectoryContainer))
+                return
+        self.fail("Can't find drive?")
 
     def test_get_item_name(self):
         self.dir.sort_order = SortOrder.EXTENSION

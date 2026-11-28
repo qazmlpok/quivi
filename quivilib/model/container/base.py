@@ -1,15 +1,15 @@
+import operator
 import sys
 from datetime import datetime
 from pathlib import Path
-import operator
+from typing import IO, Sequence
 
-from pubsub import pub as Publisher
 from natsort import natsort_keygen, ns
+from pubsub import pub as Publisher
 
 from quivilib.model.container import Item, ItemType, SortOrder
 from quivilib.model.container import UnsupportedPathError
 
-from typing import IO
 
 class BaseContainer(object):
     def __init__(self, sort_order: SortOrder, show_hidden: bool) -> None:
@@ -148,7 +148,7 @@ class BaseContainer(object):
         """Opens the image at the given index. Returns the contents as bytes"""
         raise NotImplementedError()
     
-    def _list_paths(self) -> list[tuple[Path, datetime|None]]:
+    def _list_paths(self) -> Sequence[tuple[Path, datetime|None]]:
         """Returns paths to all the items within the container. Includes ".." as a special item if appropriate."""
         raise NotImplementedError()
 
