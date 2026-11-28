@@ -137,10 +137,12 @@ class FileListController(object):
             self.set_selection(container.path)
 
     def open_directory(self) -> None:
+        #Command handler. Not called by list_ctrl
         class Request():
             start_directory = self.model.container.path
             directory = None
         req = Request()
+        # Note - the recipient modifies the Request object
         Publisher.sendMessage('file_list.open_directory_dialog', req=req)
         if req.directory:
             self.open_path(req.directory)
@@ -154,14 +156,16 @@ class FileListController(object):
                 self.open_item(nindex)
     
     def select_next(self, skip: int) -> None:
-        container = self.model.container
         nindex = self.selected_item_index + skip
         self.select_index(nindex)
 
     def open_selected_container(self) -> None:
+        #This is called via command, not list_ctrl.
         container = self.model.container
         index = self.selected_item_index
-        if container.items[index].typ != ItemType.IMAGE:
+        if container.items[index].typ == ItemType.PARENT:
+            self.open_parent()
+        elif container.items[index].typ != ItemType.IMAGE:
             container = container.open_container(index)
             self._set_container(container)
             

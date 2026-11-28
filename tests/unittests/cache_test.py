@@ -25,7 +25,7 @@ class Test(unittest.TestCase):
         cache = ImageCache(s)
         
         Publisher.sendMessage('cache.load_image', request=req)
-        #Publisher.sendMessage('cache.load_image', request=req)
+        #This should be listening for 'cache.image_loaded'
         
         #time.sleep(10)
         

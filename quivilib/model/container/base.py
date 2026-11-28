@@ -72,6 +72,7 @@ class BaseContainer(object):
         """Calculate self.items"""
         self.show_hidden = show_hidden
         paths = self._list_paths()
+        self.items = []
         for path, last_modified in paths:
             try:
                 item = Item(path, last_modified, not self.virtual_files, None)
