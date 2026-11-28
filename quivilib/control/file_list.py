@@ -46,6 +46,7 @@ class FileListController(object):
         Publisher.subscribe(self.on_container_item_changed, 'container.item.changed')
         Publisher.subscribe(self.on_file_dropped, 'file.dropped')
         Publisher.subscribe(self.on_move_file, 'file_list.move_file')
+        Publisher.subscribe(self.on_select_next, 'file_list.navigate_page')
         self.pending_request = None
         self._last_opened_item = None
         "Used to determine _direction"
@@ -154,7 +155,11 @@ class FileListController(object):
             self.set_selection(nindex)
             if container.items[nindex].typ == ItemType.IMAGE:
                 self.open_item(nindex)
-    
+
+    def on_select_next(self, *, skip: int):
+        """Message passing wrapper around select_next"""
+        self.select_next(skip)
+
     def select_next(self, skip: int) -> None:
         nindex = self.selected_item_index + skip
         self.select_index(nindex)

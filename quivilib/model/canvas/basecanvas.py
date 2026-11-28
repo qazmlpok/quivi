@@ -96,12 +96,6 @@ class BaseCanvas(object):
             self._sendMessage(f'{self.name}.changed')
             self._sendMessage(f'{self.name}.image.loaded', img=None)
 
-    def select_index(self, nindex: int) -> None:
-        pass
-
-    def select_next(self, skip: int) -> None:
-        pass
-
     def is_spread(self, img: ImageHandler):
         """ Determine if the given image is a spread - two manga pages joined together as a single image
         Typical manga page aspect ratio is about 1:1.4 (taller than wide). Joining doubles width, giving about 1.4:1 instead.
@@ -153,7 +147,7 @@ class BaseCanvas(object):
         self.zoom = factor
         
         self.center()
-        Publisher.sendMessage(f'{self.name}.fit.changed', FitType=fit_type, IsSpread=is_spread)
+        self._sendMessage(f'{self.name}.fit.changed', FitType=fit_type, IsSpread=is_spread)
 
     def _zoom_image(self, zoom: float) -> bool:
         """ Shared logic between zoom_to_center (default behavior) and zoom_to_point (new behavior)

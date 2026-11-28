@@ -48,25 +48,6 @@ class BaseCanvasController(object):
         """Returns the height of the current display area (i.e. depends on the application window size)"""
         return self.view.height
 
-    def update_cursor(self):
-        """Update the mouse cursor depending on state.
-        If there is no image, use the OS default cursor.
-        If actively dragging the current image, use a closed hand.
-        If not dragging the image, use an open hand.
-        If the mouse hasn't moved in a while, hide the cursor. This is a configuration setting and only applies to the main canvas
-        """
-        if not self.has_image():
-            cursor = wx.NullCursor
-        elif self._moving_image:
-            cursor = self._moving_cursor
-        else:
-            cursor = self._default_cursor
-
-        #SetCursor appears to take a trivial amount of time, but this is called with every touch of the mouse.
-        if cursor is not self._current_cursor:
-            Publisher.sendMessage(f'{self.name}.cursor.changed', cursor=cursor)
-            self._current_cursor = cursor
-
     def on_canvas_painted(self, *, dc: wx.DC, painted_region: PaintedRegion):
         raise NotImplementedError("Implement in subclass")
 
@@ -86,12 +67,6 @@ class BaseCanvasController(object):
 
     def get_img(self):
         return self.canvas.img
-
-    def select_index(self, nindex: int) -> None:
-        self.canvas.select_index(nindex)
-
-    def select_next(self, skip: int) -> None:
-        self.canvas.select_next(skip)
     #endregion
 
     # Drawing
@@ -112,14 +87,7 @@ class BaseCanvasController(object):
             self.canvas.scroll_vert(inc)
         Publisher.sendMessage(f'{self.name}.changed')
 
-    def on_canvas_zoom_point(self, *, lines: float, x: int, y: int):
-        """ Zoom in or out. Unlike the keyboard command, this will shift the canvas as well
-        in order to zoom in/out specifically at the mouse's position.
-        """
-        scale = ZOOM_FACTOR * (abs(lines) / 3)
-        self._zoom_to_point(lines > 0, x, y, zoom_scale=scale)
-        Publisher.sendMessage(f'{self.name}.changed')
-
+    #region Mouse movement
     def image_drag_start(self):
         self._moving_image = True
         self.update_cursor()
@@ -127,6 +95,25 @@ class BaseCanvasController(object):
     def image_drag_end(self):
         self._moving_image = False
         self.update_cursor()
+
+    def update_cursor(self):
+        """Update the mouse cursor depending on state.
+        If there is no image, use the OS default cursor.
+        If actively dragging the current image, use a closed hand.
+        If not dragging the image, use an open hand.
+        If the mouse hasn't moved in a while, hide the cursor. This is a configuration setting and only applies to the main canvas
+        """
+        if not self.has_image():
+            cursor = wx.NullCursor
+        elif self._moving_image:
+            cursor = self._moving_cursor
+        else:
+            cursor = self._default_cursor
+
+        #SetCursor appears to take a trivial amount of time, but this is called with every touch of the mouse.
+        if cursor is not self._current_cursor:
+            Publisher.sendMessage(f'{self.name}.cursor.changed', cursor=cursor)
+            self._current_cursor = cursor
 
     def on_canvas_mouse_motion(self, *, x: int, y: int):
         old_x, old_y = self._old_mouse_pos
@@ -138,6 +125,16 @@ class BaseCanvasController(object):
             canvas.top += int(dy)
             Publisher.sendMessage(f'{self.name}.changed')
         self._old_mouse_pos = x, y
+    #endregion
+
+    #region Zoom
+    def on_canvas_zoom_point(self, *, lines: float, x: int, y: int):
+        """ Zoom in or out. Unlike the keyboard command, this will shift the canvas as well
+        in order to zoom in/out specifically at the mouse's position.
+        """
+        scale = ZOOM_FACTOR * (abs(lines) / 3)
+        self._zoom_to_point(lines > 0, x, y, zoom_scale=scale)
+        Publisher.sendMessage(f'{self.name}.changed')
 
     def _zoom(self, zoom_in, zoom_scale=ZOOM_FACTOR):
         zoom = 1 + zoom_scale / 100.0
@@ -162,6 +159,7 @@ class BaseCanvasController(object):
         #Override to allow saving
         self.canvas.set_zoom_by_fit_type(fit_type, scr_w)
         Publisher.sendMessage(f'{self.name}.changed')
+    #endregion
 
     def move_image(self, direction: MovementType, typ: MovementSize):
         if direction & MovementType.MOVE_HORI:

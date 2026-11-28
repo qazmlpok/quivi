@@ -106,11 +106,10 @@ class CanvasController(BaseCanvasController):
             Publisher.sendMessage(f'{self.name}.cursor.changed', cursor=cursor)
             self._current_cursor = cursor
 
-    # Open/close image
+    #region Open/close image
     def close_img(self):
         self.canvas.close_img()
 
-    # Image loading (moved from file list)
     def on_request_open_image(self, *, container, item, preload=False):
         if meta.CACHE_ENABLED:
             request = ImageCacheLoadRequest(container, item)
@@ -153,8 +152,17 @@ class CanvasController(BaseCanvasController):
             Publisher.sendMessage('busy', busy=False)
             Publisher.sendMessage('error', exception=exception, tb=tb)
             self.pending_request = None
+    #endregion
 
-    #Zoom commands
+    def nav_forward(self) -> None:
+        """Tell the filelist to go to the next page"""
+        Publisher.sendMessage('file_list.navigate_page', skip=1)
+
+    def nav_backward(self) -> None:
+        """Tell the filelist to go to the previous page"""
+        Publisher.sendMessage('file_list.navigate_page', skip=-1)
+
+    #region Zoom commands
     def zoom_reset(self):
         self.canvas.zoom_reset()
         Publisher.sendMessage(f'{self.name}.changed')
@@ -180,6 +188,7 @@ class CanvasController(BaseCanvasController):
         fit_type = FitSettings.get_fittype(fit_type)
         self.set_zoom_by_fit_type(fit_type)
         Publisher.sendMessage(f'{self.name}.changed')
+    #endregion
 
     def print_canvas_info(self):
         """Debug method - just dump a lot of canvas stuff to console."""

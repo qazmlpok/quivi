@@ -100,10 +100,10 @@ class CommandDefinitionList():
                                     flags=CommandFlags.KB)
 
             cat_name = __('F&older')
-            yield CommandDefinition(CommandName.SELECT_NEXT, cat_name, partial(control.select_next, 1),
+            yield CommandDefinition(CommandName.SELECT_NEXT, cat_name, control.nav_forward,
                                     __('Select/Open &next'), __('Select the next item; if it is an image, show it'),
                                     [(wx.ACCEL_NORMAL, wx.WXK_END), (wx.ACCEL_NORMAL, wx.WXK_SPACE)])
-            yield CommandDefinition(CommandName.SELECT_PREVIOUS, cat_name, partial(control.select_next, -1),
+            yield CommandDefinition(CommandName.SELECT_PREVIOUS, cat_name, control.nav_backward,
                                     __('Select/Open &previous'), __('Select the previous item; if it is an image, show it'),
                                     [(wx.ACCEL_NORMAL, wx.WXK_HOME)])
             yield CommandDefinition(CommandName.OPEN_SELECTED_DIRECTORY, cat_name, control.file_list.open_selected_container,

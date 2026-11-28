@@ -131,9 +131,17 @@ class MainController(object):
         #This will reset zoom even if it isn't a spread - worth checking?
         self.canvas.set_zoom_by_current_fit()
 
-    def select_next(self, skip: int):
-        """Instruct the filelist to navigate to the next (previous, if skip == -1) image or group of images"""
-        self.file_list.select_next(skip)
+    def nav_forward(self):
+        """Instruct the filelist to navigate to the next image or group of images.
+        The canvas is involved because the canvas needs to decide what "next" means.
+        """
+        self.canvas.nav_forward()
+
+    def nav_backward(self):
+        """Instruct the filelist to navigate to the previous image or group of images.
+        The canvas is involved because the canvas needs to decide what "next" means.
+        """
+        self.canvas.nav_backward()
 
     def MaybeMaximize(self):
         """
