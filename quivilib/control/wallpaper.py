@@ -83,6 +83,7 @@ class WallpaperController(object):
         img = self.resize_image(img, position, geo.width, geo.height)
         img = self.move_image(img, position, color)
         _set_wallpaper(img, position, color)
+        img.close()
         
     def on_preview_position_changed(self, *, pos_idx: int):
         fit_type = fit_choices[pos_idx][0]
@@ -158,7 +159,7 @@ def _set_wallpaper(img, position: FitSettings.WallpaperFitType, color: wx.Colour
 
 def _get_bg_color() -> wx.Colour:
     if sys.platform == 'win32':
-        color =  _get_windows_bg_color()
+        color = _get_windows_bg_color()
     else:
         color = _get_linux_bg_color()
     if color is None:

@@ -161,10 +161,11 @@ class QuiviScrolledThumbnail(tc.ScrolledThumbnail):
             f = container.open_image(index)
             try:
                 img = image.open_direct(f, item.path)
+                bmp = img.create_thumbnail(300, 240, delay=True)
+                originalsize = (img.base_width, img.base_height)
+                img.close()
             finally:
                 f.close()
-            originalsize = (img.base_width, img.base_height)
-            bmp = img.create_thumbnail(300, 240, delay=True)
             alpha = False
             def delayed_fn(_bmp=bmp, _ext=None):
                 if callable(_bmp):

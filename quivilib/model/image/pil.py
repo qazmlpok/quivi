@@ -20,7 +20,7 @@ class PilWrapper(BaseImageProt):
     some methods may create a temporary object, which can just be removed automatically.
     """
     @classmethod
-    def allocate(cls: type[Self], width, height, bpp, red_mask=0, green_mask=0, blue_mask=0) -> 'PilWrapper':
+    def allocate(cls: type[Self], width: int, height: int, bpp: int, red_mask=0, green_mask=0, blue_mask=0) -> 'PilWrapper':
         #*_mask is for FI compatibility; they will be ignored.
         #Should be 8-bit monochrome
         #Note - this will only ever actually be called with 24
@@ -40,7 +40,8 @@ class PilWrapper(BaseImageProt):
         self.img = img
         self.width = img.width
         self.height = img.height
-    
+
+    #TODO: Get rid of getattr and add manual accessors. Or restrict it. Any method that returns Image needs to return PilWrapper or things go bad.
     def __getattr__(self, name):
         return getattr(self.img, name)
         
@@ -75,6 +76,8 @@ class PilWrapper(BaseImageProt):
         (r, g, b) = color
         img = self.img
         img.paste( (r,g,b), (0, 0, img.size[0], img.size[1]))
+    def convert(self, *args, **kwargs) -> 'PilWrapper':
+        return PilWrapper(self.img.convert(*args, **kwargs))
         
     def paste(self, src, left: int, top: int, alpha: int = 256) -> None:
         #I honestly have no idea what the FI code is doing or if it's needed.
@@ -111,17 +114,17 @@ class PilImage(ImageHandlerBase):
         return x / 256
 
     @staticmethod
-    def _to_32(img: Image.Image):
+    def _to_32(img: PilWrapper):
         """Does the conversion steps to ensure img is 32 bit RGB. May return the input."""
         if img.mode[0] == 'I':  # 16-bit precision
-            img = img.point(PilImage.lookup, 'RGB')
+            img = PilWrapper(img.point(PilImage.lookup, 'RGB'))
         elif img.mode != 'RGB':
             img = img.convert('RGB')
         return img
 
     @classmethod
-    def OpenImage(cls, f: IO[bytes], path: str, delay=False, convert_to_32=True) -> Image.Image:
-        origimg = img = Image.open(f)
+    def OpenImage(cls, f: IO[bytes], path: str, delay=False, convert_to_32=True) -> PilWrapper:
+        origimg = img = PilWrapper(Image.open(f))
 
         if convert_to_32:
             img = PilImage._to_32(img)
@@ -143,7 +146,7 @@ class PilImage(ImageHandlerBase):
             origimg.close()
         return PilImage(img, path, delay=delay)
 
-    def __init__(self, img: Image.Image, path: str, delay=False) -> None:
+    def __init__(self, img: PilWrapper, path: str, delay=False) -> None:
         self.delay = delay
         self.img_path = path
 
@@ -152,7 +155,7 @@ class PilImage(ImageHandlerBase):
         self._original_width = self.width = img.size[0]
         self._original_height = self.height = img.size[1]
         
-        self.img = PilWrapper(img)
+        self.img = img
         self.zoomed_bmp: wx.Bitmap|None = None
         self.delayed_bmp: tuple[int, int, bytes]|None = None
         self.rotation = 0
@@ -168,12 +171,14 @@ class PilImage(ImageHandlerBase):
         return self.zoomed_bmp if self.zoomed_bmp else self.bmp
 
     def copy(self) -> ImageHandler:
-        return PilImage(self.img.img, self.img_path)
+        copy = self.img.img.copy()
+        return PilImage(PilWrapper(copy), self.img_path)
         
     def delayed_load(self) -> None:
         if not self.delay:
             log.debug("delayed_load was called but delay was off")
             return
+        assert isinstance(self.bmp, bytes)
         self.bmp = wx.Bitmap.FromBuffer(self.img.size[0], self.img.size[1], self.bmp)
         if self.delayed_bmp:
             w, h, s = self.delayed_bmp
@@ -221,7 +226,7 @@ class PilImage(ImageHandlerBase):
 
     def create_thumbnail(self, width: int, height: int, delay: bool) -> wx.Bitmap|Callable[[],wx.Bitmap]:
         (width, height) = self.get_thumbnail_size(width, height)
-        img = self.img.resize((width, height), Image.Resampling.BICUBIC)
+        img = self.img.img.resize((width, height), Image.Resampling.BICUBIC)
         bmp = wx.Bitmap.FromBuffer(width, height, img.tobytes())
         #TODO: Implement delayed_fn. See freeimage.
         return bmp
@@ -246,7 +251,7 @@ class PilImage(ImageHandlerBase):
 
 
 class AnimatedPilImage(PilImage, AnimatedImage):
-    def __init__(self, img: Image.Image, path: str, delay=False) -> None:
+    def __init__(self, img: PilWrapper, path: str, delay=False) -> None:
         # This doesn't call PilImage init to avoid some double bmp use.
         self.delay = delay
         self.img_path = path
@@ -282,7 +287,7 @@ class AnimatedPilImage(PilImage, AnimatedImage):
                     pimg.seek(me.idx)
                     return pimg
 
-            frame_obj = AnimationFrame(PilWrapper(frame), fn, self.get_bitmap_impl, delay, i)
+            frame_obj = AnimationFrame(frame, fn, self.get_bitmap_impl, delay, i)
             frames[i] = frame_obj
         img.seek(0)
         AnimatedImage.__init__(self, frames, loop)
@@ -293,7 +298,7 @@ class AnimatedPilImage(PilImage, AnimatedImage):
             self.bmp = frames[0].get_bitmap()
 
         #Just the first frame.
-        self.img = PilWrapper(PilImage._to_32(img.copy()))
+        self.img = PilImage._to_32(img.copy())
         self.zoomed_bmp: wx.Bitmap | None = None
         self.delayed_bmp: tuple[int, int, bytes] | None = None
 
