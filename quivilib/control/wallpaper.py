@@ -75,16 +75,18 @@ class WallpaperController(object):
             #This uses a direct PIL/FreeImage image object, not the ImageHandler interface
             #or associated logic.
             img = image.open_base_image(f, path)
+            if not img:
+                return
+            try:
+                geo = wx.Display(0).GetGeometry()
+                img = self.resize_image(img, position, geo.width, geo.height)
+                img = self.move_image(img, position, color)
+                _set_wallpaper(img, position, color)
+            finally:
+                img.close()
         finally:
             f.close()
-        if not img:
-            return
-        geo = wx.Display(0).GetGeometry()
-        img = self.resize_image(img, position, geo.width, geo.height)
-        img = self.move_image(img, position, color)
-        _set_wallpaper(img, position, color)
-        img.close()
-        
+
     def on_preview_position_changed(self, *, pos_idx: int):
         fit_type = fit_choices[pos_idx][0]
         self.canvas_controller.set_zoom_by_fit_type(fit_type, wx.Display(0).GetGeometry().width)
@@ -226,13 +228,11 @@ if sys.platform == 'win32':
         desktopKey = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
                                      'Control Panel\\Desktop', 0,
                                      winreg.KEY_SET_VALUE)
-        winreg.SetValueEx(desktopKey, 'WallpaperStyle', 0, winreg.REG_SZ,
-                           wallpaper_style)
-        winreg.SetValueEx(desktopKey, 'TileWallpaper', 0, winreg.REG_SZ,
-                           tile_wallpaper)
+        winreg.SetValueEx(desktopKey, 'WallpaperStyle', 0, winreg.REG_SZ, wallpaper_style)
+        winreg.SetValueEx(desktopKey, 'TileWallpaper', 0, winreg.REG_SZ, tile_wallpaper)
         win32api.SetSysColors((win32con.COLOR_BACKGROUND,), (win32api.RGB(*color),))
         res = win32gui.SystemParametersInfo(win32con.SPI_SETDESKWALLPAPER,
-                                filename,
+                                str(filename),
                                 win32con.SPIF_UPDATEINIFILE |
                                 win32con.SPIF_SENDCHANGE)
         if res is not None:
