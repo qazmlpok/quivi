@@ -7,7 +7,7 @@ import logging as log
 import string
 import wx
 
-def get_icon_for_extension(ext, small=True):
+def get_icon_for_extension(ext: str, small=True):
     if sys.platform == 'win32':
         from quivilib.windows.util import get_icon_for_extension as fn
         return fn(ext, small)

@@ -191,8 +191,8 @@ class FileList(wx.ListCtrl, FileListViewBase):
     def handle_error(self, exception):
         self.Parent.Parent.handle_error(exception)
         
-    def _get_selected_index(self):
+    def _get_selected_index(self) -> int:
         return self.GetFirstSelected()
 
-    def show(self):
+    def show(self) -> None:
         pass

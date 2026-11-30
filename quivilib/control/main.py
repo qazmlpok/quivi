@@ -83,7 +83,7 @@ class MainController(object):
         #This will send messages due to opening the default container
         #TODO: Probably should move that out of the constructor...
         self.file_list = FileListController(self.model, self.model.container)
-        self.wallpaper = WallpaperController(self.model)
+        self.wallpaper = WallpaperController(self.model, self.file_list)
         self.options = OptionsController(self, self.model)
         
         self.debugController = None
@@ -247,7 +247,7 @@ class MainController(object):
         """
         path = self.model.container.universal_path
         if path:
-            idx = self.model.container.selected_item_index
+            idx = self.file_list.selected_item_index
             filename = self.model.container.items[idx].namebase
             placeholder = Favorite(path, idx, filename)
             self.model.favorites.insert(placeholder)

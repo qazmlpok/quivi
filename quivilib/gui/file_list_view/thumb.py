@@ -73,10 +73,10 @@ class QuiviThumbnailCtrl(tc.ThumbnailCtrl, FileListViewBase):
             finally:
                 self._selecting_programatically = False
             
-    def _get_selected_index(self):
+    def _get_selected_index(self) -> int:
         return self.GetSelection()
     
-    def show(self):
+    def show(self) -> None:
         if self._delayed_load:
             self._scrolled.ShowContainer(self.container, True)
             self._delayed_load = False

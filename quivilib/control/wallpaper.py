@@ -12,11 +12,11 @@ import wx
 from pubsub import pub as Publisher
 
 from quivilib.control.canvas.wallpapercanvas import WallpaperCanvasController
+from quivilib.control.file_list import FileListController
 from quivilib.gui.wallpaper import WallpaperDialog
 from quivilib.i18n import _
 from quivilib.interface.imagehandler import ImageHandler, BaseImageProt
-from quivilib.model import App
-from quivilib.model import image
+from quivilib.model import App, image
 from quivilib.model.canvas.wallpapercanvas import WallpaperCanvas
 from quivilib.model.commandenum import FitSettings
 
@@ -31,8 +31,9 @@ fit_choices: list[tuple[FitSettings.WallpaperFitType, str]] = [
 
 
 class WallpaperController(object):
-    def __init__(self, model: App):
+    def __init__(self, model: App, file_list: FileListController):
         self.model = model
+        self.file_list = file_list
         self.img: ImageHandler|None = None
         self.canvas = WallpaperCanvas(None)
         self.canvas_controller = None
@@ -65,7 +66,7 @@ class WallpaperController(object):
     def on_set_wallpaper(self, *, pos_idx: int, color: wx.Colour):
         position = fit_choices[pos_idx][0]
         
-        item_index = self.model.container.selected_item_index
+        item_index = self.file_list.selected_item_index
         path = self.model.container.items[item_index].path
         f: IO[bytes] = self.model.container.open_image(item_index)
         #can't use "with" because not every file-like object used here supports it
@@ -210,27 +211,28 @@ def _set_linux_wallpaper(filename: Path, position: FitSettings.WallpaperFitType,
     call('gsettings set org.gnome.desktop.background primary-color'.split() + [f"'{color}'"],
          stdout=PIPE, stderr=PIPE)
 
-def _get_windows_bg_color() -> wx.Colour:
-    import win32con, win32api
-    color = win32api.GetSysColor(win32con.COLOR_BACKGROUND)
-    color = wx.Colour(color)
-    return color
+if sys.platform == 'win32':
+    def _get_windows_bg_color() -> wx.Colour:
+        import win32con, win32api
+        color = win32api.GetSysColor(win32con.COLOR_BACKGROUND)
+        color = wx.Colour(color)
+        return color
 
-def _set_windows_wallpaper(filename: Path, position: FitSettings.WallpaperFitType, color: wx.Colour):
-    import win32gui, win32con, win32api, winreg
-    tile_wallpaper = '1' if position == FitSettings.WallpaperFitType.TILED else '0'
-    wallpaper_style = '0'
-    desktopKey = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                                 'Control Panel\\Desktop', 0,
-                                 winreg.KEY_SET_VALUE)
-    winreg.SetValueEx(desktopKey, 'WallpaperStyle', 0, winreg.REG_SZ,
-                       wallpaper_style)
-    winreg.SetValueEx(desktopKey, 'TileWallpaper', 0, winreg.REG_SZ,
-                       tile_wallpaper)
-    win32api.SetSysColors((win32con.COLOR_BACKGROUND,), (win32api.RGB(*color),))
-    res = win32gui.SystemParametersInfo(win32con.SPI_SETDESKWALLPAPER,
-                            filename,
-                            win32con.SPIF_UPDATEINIFILE |
-                            win32con.SPIF_SENDCHANGE)
-    if res is not None:
-        raise RuntimeError(_('Unable to set wallpaper'))
+    def _set_windows_wallpaper(filename: Path, position: FitSettings.WallpaperFitType, color: wx.Colour):
+        import win32gui, win32con, win32api, winreg
+        tile_wallpaper = '1' if position == FitSettings.WallpaperFitType.TILED else '0'
+        wallpaper_style = '0'
+        desktopKey = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                     'Control Panel\\Desktop', 0,
+                                     winreg.KEY_SET_VALUE)
+        winreg.SetValueEx(desktopKey, 'WallpaperStyle', 0, winreg.REG_SZ,
+                           wallpaper_style)
+        winreg.SetValueEx(desktopKey, 'TileWallpaper', 0, winreg.REG_SZ,
+                           tile_wallpaper)
+        win32api.SetSysColors((win32con.COLOR_BACKGROUND,), (win32api.RGB(*color),))
+        res = win32gui.SystemParametersInfo(win32con.SPI_SETDESKWALLPAPER,
+                                filename,
+                                win32con.SPIF_UPDATEINIFILE |
+                                win32con.SPIF_SENDCHANGE)
+        if res is not None:
+            raise RuntimeError(_('Unable to set wallpaper'))

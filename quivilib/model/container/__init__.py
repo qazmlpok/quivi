@@ -17,8 +17,9 @@ class Item(object):
     def __init__(self, path: Path, last_modified=None, chktyp: bool = True, data=None) -> None:
         """Create a Item.
         
-        @param path: the item path
-        @chktyp: check type flag. If false, won't try to poke it to check
+        :param path: the item path
+        :param last_modified: File lastmodified timestamp. Displayed to user, can be used for sorting
+        :param chktyp: check type flag. If false, won't try to poke it to check
             if it is a file or a directory, which could raise errors
             with virtual paths in compressed files. Instead, will consider
             paths ending in slash as directories, otherwise files.

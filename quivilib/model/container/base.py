@@ -115,6 +115,7 @@ class BaseContainer(object):
 
     @property
     def virtual_files(self) -> bool:
+        """Returns true if the files within this container don't exist directly on the file system, i.e. this is a compressed container"""
         return False
     
     def can_delete_contents(self, index: int) -> bool:

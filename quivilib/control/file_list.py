@@ -255,14 +255,14 @@ class FileListController(object):
             return False
         return self.model.container.can_move
 
-    def open_path(self, path: Path, skip_open=False) -> None:
+    def open_path(self, path: Path) -> None:
         #Check if this path is saved as a placeholder. If it is, load it instead
         autoload = self.model.settings.get('Options', 'PlaceholderAutoOpen') == '1'
         if (autoload and self.model.favorites.contains(path, True)):
             favorite = self.model.favorites.getFavorite(path, True)
             self.on_favorite_open(favorite=favorite)
         else:
-            self._open_path(path, skip_open)
+            self._open_path(path, False)
     def _open_path(self, path: Path, skip_open=False) -> None:
         """Open the given path for viewing. This may be a directory (show images), a single image,
         or a archive (e.g. zip) containing images.
@@ -298,19 +298,27 @@ class FileListController(object):
                 raise FileNotFoundError(_('File or directory does not exist'))
 
     def set_selection(self, item: int|Path|Item):
+        """Modifies the current selection to the given...
+        int: change index to the provided value. Throws if out of range.
+        Path: Change selection to the item matching the given path. Does nothing if not found.
+        Item: Change selection to the item, if it exists. Does nothing if not found.
+        """
         items = self.model.container.items
         old_selected_item = self._selected_item
         if isinstance(item, int):
-            self._selected_item = items[item]
+            if 0 <= item < len(items):
+                self._selected_item = items[item]
+            else:
+                raise RuntimeError("Image index out of bounds")
         elif isinstance(item, Path):
             lst = [i for i in items if i.path.name == item.name]
             if lst:
                 self._selected_item = lst[0]
-        else:
+        elif isinstance(item, Item):
             if item in items:
                 self._selected_item = item
-            else:
-                raise RuntimeError("Invalid item set as selected")
+        else:
+            raise RuntimeError("Invalid item set as selected")
         if self._selected_item and self._selected_item != old_selected_item:
             idx = items.index(self._selected_item)
             Publisher.sendMessage('container.selection_changed', idx=idx, item=self._selected_item)

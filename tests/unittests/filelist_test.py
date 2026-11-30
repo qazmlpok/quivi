@@ -2,8 +2,8 @@ import unittest
 from pathlib import Path
 
 from quivilib.control.file_list import FileListController
-from quivilib.model.container import SortOrder
-from quivilib.model.container.compressed import CompressedContainer
+from quivilib.model.container import SortOrder, Item
+from quivilib.model.container.compressed import CompressedContainer, VirtualCompressedContainer
 from quivilib.model.container.directory import DirectoryContainer
 from quivilib.model.settings import Settings
 
@@ -45,6 +45,31 @@ class Test(unittest.TestCase):
         #self.file_list.select_index(10)
         #self.assertEqual(self.file_list.selected_item_index, 3)
 
+    def test_set_selection(self):
+        #Like select_index but accepts more types of input.
+        self.file_list.set_selection(1)
+        self.assertEqual(self.file_list.selected_item_index, 1)
+        item = self.file_list.selected_item
+
+        self.file_list.set_selection(Path('teste.jpg'))
+        self.assertEqual(self.file_list.selected_item_index, 2)
+
+        self.file_list.set_selection(item)
+        self.assertEqual(self.file_list.selected_item_index, 1)
+
+        #Invalid item selection will not do anything
+        junk = Item(Path('file.jpg'))
+        self.file_list.set_selection(junk)
+        self.assertEqual(self.file_list.selected_item_index, 1)
+
+        #Invalid path selection will not do anything
+        self.file_list.set_selection(Path('file.jpg'))
+        self.assertEqual(self.file_list.selected_item_index, 1)
+
+        #Out of bounds int selection will throw
+        self.assertRaises(RuntimeError, lambda: self.file_list.set_selection(-1))
+        self.assertRaises(RuntimeError, lambda: self.file_list.set_selection(4))
+
     def test_get_item(self):
         self.file_list.set_selection(1)
         self.assertEqual(self.file_list.selected_item.name, self.zip_names[1])
@@ -77,6 +102,7 @@ class Test(unittest.TestCase):
         self.file_list.select_index(1)
         self.file_list.open_selected_container()
         self.assertNotEqual(self.app.container.path, zip_path)
+        self.assertTrue(isinstance(self.app.container, VirtualCompressedContainer))
 
     def test_open_selected_parent(self):
         #Open the parent
