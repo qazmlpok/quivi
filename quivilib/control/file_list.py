@@ -188,16 +188,16 @@ class FileListController(object):
                         parent.selected_item = nindex
         finally:
             Publisher.sendMessage('gui.thaw') 
-        
+
     def refresh(self) -> None:
         Publisher.sendMessage('cache.flush')
         self.model.container.refresh(self.show_hidden)
-        
+
     def refresh_after_delete(self, deleted_index: int) -> None:
         container = self.model.container
         self.refresh()
         nindex = deleted_index if self._direction == 1 else deleted_index - 1
-        nindex = max(1, min(nindex, len(container.items) - 1))
+        nindex = max(0, min(nindex, len(container.items) - 1))
         self.set_selection(nindex)
         if container.items[nindex].typ == ItemType.IMAGE:
             self.open_item(nindex)

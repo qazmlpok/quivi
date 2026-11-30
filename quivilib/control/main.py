@@ -360,7 +360,8 @@ class MainController(object):
 
     def _can_delete(self):
         container = self.model.container
-        return container.can_delete_self() or container.can_delete_contents()
+        idx = self.file_list.selected_item_index
+        return container.can_delete_self() or container.can_delete_contents(idx)
     #endregion
 
     def open_move_dialog(self):
