@@ -6,8 +6,6 @@ from pathlib import Path
 from typing import Protocol, IO, Sequence
 from zipfile import ZipFile as PyZipFile, ZipInfo
 
-from pubsub import pub as Publisher
-
 from quivilib import tempdir
 from quivilib.meta import PATH_SEP
 from quivilib.model.container import Item, ItemType, SortOrder
@@ -144,7 +142,6 @@ class CompressedContainer(BaseContainer):
         self.file: CompressedFileFormat = archive
 
         super().__init__(sort_order, show_hidden)
-        Publisher.sendMessage('container.opened', container=self)
 
     def _list_paths(self) -> Sequence[tuple[Path, datetime|None]]:
         paths: list[tuple[Path, datetime|None]] = []

@@ -52,12 +52,18 @@ class FileListPanel(wx.Panel):
     @property
     def current_view(self):
         return self.thumb_list if self._show_thumbnails else self.file_list
+
+    @property
+    def other_view(self):
+        """Inversion of `current_view`"""
+        return self.file_list if self._show_thumbnails else self.thumb_list
         
     def toggle_thumbnails(self):
         self._show_thumbnails = not self._show_thumbnails
         self.GetSizer().Show(self.thumb_list, show=self._show_thumbnails, recursive=True)
         self.GetSizer().Show(self.file_list, show=not self._show_thumbnails, recursive=True)
         self.current_view.show()
+        self.other_view.hide()
         self.Layout()
         
     def is_thumbnails(self):
@@ -101,14 +107,15 @@ class FileListPanel(wx.Panel):
         if not self.buttons:
             #Buttons not created yet, delay notification
             self._delay_favorite = favorite
-            return 
+            return
+
         if favorite:
             self.buttons[1].Status = 'Disabled'
             self.buttons[2].Status = 'Normal'
         else:
             self.buttons[1].Status = 'Normal'
             self.buttons[2].Status = 'Disabled'
-            
+
     def on_idle(self, event):
         class FakeUpdateUIEvent(object):
             checked = None

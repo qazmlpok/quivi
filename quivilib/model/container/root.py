@@ -2,8 +2,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Sequence
 
-from pubsub import pub as Publisher
-
 from quivilib.i18n import _
 from quivilib.model.container.base import BaseContainer
 
@@ -15,7 +13,6 @@ except ImportError:
 
 class RootContainer(BaseContainer):
     def __init__(self, sort_order, show_hidden: bool) -> None:
-        Publisher.sendMessage('container.opened', container=self)
         BaseContainer.__init__(self, sort_order, show_hidden)
 
     def _list_paths(self) -> Sequence[tuple[Path, datetime|None]]:

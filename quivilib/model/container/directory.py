@@ -4,8 +4,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import IO, Sequence
 
-from pubsub import pub as Publisher
-
 from quivilib.model.container import ItemType
 from quivilib.model.container.base import BaseContainer
 from quivilib.model.container.root import RootContainer
@@ -30,7 +28,6 @@ class DirectoryContainer(BaseContainer):
     def __init__(self, directory: Path, sort_order, show_hidden: bool) -> None:
         self.path = directory.resolve()
         BaseContainer.__init__(self, sort_order, show_hidden)
-        Publisher.sendMessage('container.opened', container=self)
 
     def _list_paths(self) -> Sequence[tuple[Path, datetime|None]]:
         paths = []

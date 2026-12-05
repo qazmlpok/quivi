@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import IO, Sequence
 
 from natsort import natsort_keygen, ns
-from pubsub import pub as Publisher
 
 from quivilib.model.container import Item, ItemType, SortOrder
 from quivilib.model.container import UnsupportedPathError
@@ -46,7 +45,6 @@ class BaseContainer(object):
         if parent:
             self.items.insert(0, parent)
         self._sort_order = order
-        Publisher.sendMessage('container.changed', container=self)
 
     def open_container(self, item_index: int) -> 'BaseContainer':
         """Open a new container from this container's contents. Specifically, a directory or zipfile within the current dir/zip.
@@ -92,8 +90,8 @@ class BaseContainer(object):
         return len(self.items)
 
     @property
-    def name(self):
-        pass
+    def name(self) -> str:
+        raise NotImplementedError()
 
     def get_item_name(self, item_index: int) -> str:
         path = self.items[item_index]
@@ -152,6 +150,9 @@ class BaseContainer(object):
     def _list_paths(self) -> Sequence[tuple[Path, datetime|None]]:
         """Returns paths to all the items within the container. Includes ".." as a special item if appropriate."""
         raise NotImplementedError()
+
+    def __repr__(self) -> str:
+        return f'{self.__class__.__name__}({self.name})'
 
     @staticmethod
     def _delete_file(path, window=None):

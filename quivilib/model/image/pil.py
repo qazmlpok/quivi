@@ -298,7 +298,7 @@ class AnimatedPilImage(PilImage, AnimatedImage):
             self.bmp = frames[0].get_bitmap()
 
         #Just the first frame.
-        self.img = PilImage._to_32(img.copy())
+        self.img = PilImage._to_32(PilWrapper(img.copy()))
         self.zoomed_bmp: wx.Bitmap | None = None
         self.delayed_bmp: tuple[int, int, bytes] | None = None
 

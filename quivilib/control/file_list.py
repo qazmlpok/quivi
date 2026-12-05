@@ -73,6 +73,8 @@ class FileListController(object):
             
     def on_file_list_column_clicked(self, *, sort_order: SortOrder):
         self.model.container.sort_order = sort_order
+        #Could only fire if sort order changed.
+        Publisher.sendMessage('container.changed', container=self.model.container, idx=self.selected_item_index)
         
     def on_file_list_begin_drag(self, *, obj: Any):
         # Note - this is modifying the input object
@@ -368,6 +370,10 @@ class FileListController(object):
             self.model.container.close_container()
         self.model.container = container
         self._last_opened_item = None
+
+        Publisher.sendMessage('container.opened', container=container)
+        Publisher.sendMessage('container.changed', container=container, idx=self.selected_item_index)
+
         should_open_first = self.model.settings.getint('Options', 'OpenFirst')
         if not skip_open:
             for idx, item in enumerate(self.model.container.items):
