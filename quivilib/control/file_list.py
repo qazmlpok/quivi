@@ -227,7 +227,7 @@ class FileListController(object):
         #Preserve
         sort_order = self.model.container.sort_order
         show_hidden = self.model.container.show_hidden
-        selection = cont.selected_item_index
+        selection = self.selected_item_index
         cont.close_container()
         self.model.container = None
         

@@ -10,6 +10,7 @@ from quivilib.model.savedpath import SavedPaths
 #The height will potentially need to expand to cover more saved items. The dialog is not static.
 WINDOW_SIZE = (450, 200)
 
+
 class MoveFileDialog(wx.Dialog):
     def __init__(self, parent, settings, name='', start_path=''):
         #The path to the currently opened container. This is used as the starting dir when doing browse,
@@ -22,16 +23,18 @@ class MoveFileDialog(wx.Dialog):
         self.saved_folders = SavedPaths(settings)
         # begin wxGlade: MoveFileDialog.__init__
         wx.Dialog.__init__(self, parent=parent)
-        
-        
+
         self.MainSizer = wx.BoxSizer(wx.VERTICAL)
+
         self.CurrentPathTxt = wx.TextCtrl(self, wx.ID_ANY, "")
         self.BrowseBtn = wx.Button(self, wx.ID_ANY, _("Browse"))
-        self.SavePathBtn = wx.Button(self, wx.ID_ANY, "+")      #This would look better with an icon
         self.RightSideBox = wx.StaticBox(self, wx.ID_ANY, _("Saved paths"))
         self.RightSideSizer = wx.StaticBoxSizer(self.RightSideBox, wx.VERTICAL)
-        self.SavedPathNameTxt = wx.TextCtrl(self, wx.ID_ANY, "")
         self.ValidationMessage = wx.StaticText(self, wx.ID_ANY, "")
+        self.SavePathSizer = wx.StaticBoxSizer(wx.StaticBox(self, wx.ID_ANY, _("Save path")), wx.HORIZONTAL)
+        self.SavedPathNameTxt = wx.TextCtrl(self.SavePathSizer.GetStaticBox(), wx.ID_ANY, "")
+        self.SavePathBtn = wx.Button(self.SavePathSizer.GetStaticBox(), wx.ID_ANY, "+")  # This would look better with an icon
+
         self.ok_button = wx.Button(self, wx.ID_OK, "")
         self.cancel_button = wx.Button(self, wx.ID_CANCEL, "")
 
@@ -92,18 +95,18 @@ class MoveFileDialog(wx.Dialog):
 
         select_dir_sizer.Add(self.BrowseBtn, 0, wx.ALL | wx.ALIGN_CENTER_VERTICAL, 2)
         
-        save_path_sizer = wx.StaticBoxSizer(wx.StaticBox(self, wx.ID_ANY, _("Save path")), wx.HORIZONTAL)
-        left_side_sizer.Add(save_path_sizer, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 16)
-        
-        name_lbl = wx.StaticText(self, wx.ID_ANY, _("Name:"))
-        save_path_sizer.Add(name_lbl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
 
-        save_path_sizer.Add(self.SavedPathNameTxt, 1, wx.ALIGN_CENTER_VERTICAL, 0)
+        left_side_sizer.Add(self.SavePathSizer, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 16)
+        
+        name_lbl = wx.StaticText(self.SavePathSizer.GetStaticBox(), wx.ID_ANY, _("Name:"))
+        self.SavePathSizer.Add(name_lbl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+
+        self.SavePathSizer.Add(self.SavedPathNameTxt, 1, wx.ALIGN_CENTER_VERTICAL, 0)
         if sys.platform == 'win32':
             #This works in Win fine but breaks GTK.
             self.SavePathBtn.SetMinSize(wx.Size(24, 24))
         self.SavePathBtn.SetToolTip(_("Save"))
-        save_path_sizer.Add(self.SavePathBtn, 0, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 4)
+        self.SavePathSizer.Add(self.SavePathBtn, 0, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 4)
 
         split_sizer.Add(self.RightSideSizer, 1, wx.EXPAND | wx.RIGHT, 8)
         #Contents of RightSideSizer added dynamically later.
@@ -130,7 +133,7 @@ class MoveFileDialog(wx.Dialog):
             return
         
         for (name, path) in saved_folders:
-            def _event_handler(event, _path=path):
+            def _event_handler(event: wx.CommandEvent, _path=path):
                 self.CurrentPathTxt.SetValue(str(_path))
                 event.Skip()
             #These are buttons for easy use of events; I think statictext can't have events
@@ -221,7 +224,6 @@ class MoveFileDialog(wx.Dialog):
         except:
             log.error("Failed to save paths")
 
-    
     def GetPath(self):
         """ To be called by whatever opened the dialog.
         Retrieves the user selected path.
@@ -233,13 +235,11 @@ if __name__ == '__main__':
     #Need something that can work as fake saved_folders.
     #Or maybe it should be the saved paths extracted from the settings.
     #TODO: This is no longer just a list of tuples.
-    saved_folders = [('One', 'E:/temp'),('Two', 'E:/temp/temp'),('Three', 'E:/temp/temp/temp'),('Four_but also this is much longer', 'E:/temp/temp/temp/temp'),]
-    dlg = MoveFileDialog(None, saved_folders)
+    _saved_folders = [('One', 'E:/temp'),('Two', 'E:/temp/temp'),('Three', 'E:/temp/temp/temp'),('Four_but also this is much longer', 'E:/temp/temp/temp/temp'),]
+    dlg = MoveFileDialog(None, _saved_folders)
     if dlg.ShowModal() == wx.ID_OK:
         path = Path(dlg.GetPath())
         print(f"Selected: {path}")
     else:
         print("Cancel clicked.")
     dlg.Destroy()
-
-
