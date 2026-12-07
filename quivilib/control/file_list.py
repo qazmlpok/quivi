@@ -267,7 +267,7 @@ class FileListController(object):
             self._open_path(path, False)
     def _open_path(self, path: Path, skip_open=False) -> None:
         """Open the given path for viewing. This may be a directory (show images), a single image,
-        or a archive (e.g. zip) containing images.
+        an archive (e.g. zip) containing images, or a virtual path within a zip archive.
         Opening a single image will open the containing directory and jump directly to that image.
         """
         sort_order = self.model.container.sort_order
@@ -278,7 +278,7 @@ class FileListController(object):
             self._set_container(container, skip_open)
         elif path.is_file() and path.suffix.lower() in get_supported_image_extensions():
             container = DirectoryContainer(path.parent, sort_order, show_hidden)
-            self.model.container = container
+            self._set_container(container, True)
             self.set_selection(path)
             if self.selected_item_index != -1:
                 self.open_item(self.selected_item_index)
@@ -286,6 +286,7 @@ class FileListController(object):
             container = CompressedContainer(path, sort_order, show_hidden)
             self._set_container(container, skip_open)
         else:
+            #Attempt to load this as a virtual path
             paths = str(path).split(PATH_SEP)
             root_container_path = Path(paths[0])
             if root_container_path.is_file():
@@ -354,7 +355,6 @@ class FileListController(object):
         path = Path(paths[0])
         self.set_selection(path)
         item = self._selected_item
-        print("Selection", item)
         if item is None:
             return container
         else:
