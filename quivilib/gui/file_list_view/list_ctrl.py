@@ -10,6 +10,7 @@ from quivilib.model.container import SortOrder
 from quivilib.model.container.base import BaseContainer
 from quivilib.util import error_handler
 from quivilib.util import get_icon_for_extension, get_icon_for_directory
+from quivilib.util import clamp
 
 
 def _handle_error(exception, args, kwargs):
@@ -119,9 +120,10 @@ class FileList(wx.ListCtrl, FileListViewBase):
         self.SetItemCount(0)
         self.SetItemCount(len(self.container.items))
         self.Refresh()
-        if idx >= 0:
-            item = container.items[idx]
-            self.on_selection_changed(idx=idx, item=item)
+        idx = clamp(0, idx, len(self.container.items))
+
+        item = container.items[idx]
+        self.on_selection_changed(idx=idx, item=item)
         
     def flush_icon_cache(self):
         self.icon_cache = {}

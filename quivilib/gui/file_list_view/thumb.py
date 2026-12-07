@@ -16,6 +16,7 @@ from quivilib.gui.file_list_view.base import FileListViewBase
 from quivilib.model import image
 from quivilib.model.container import ItemType, Item
 from quivilib.model.container.base import BaseContainer
+from quivilib.util import clamp
 from quivilib.util import error_handler, DebugTimer
 
 log = logging.getLogger('thumb')
@@ -62,9 +63,9 @@ class QuiviThumbnailCtrl(tc.ThumbnailCtrl, FileListViewBase):
         self._delayed_load = not self.Parent.is_thumbnails()
         if not self._delayed_load:
             self._scrolled.ShowContainer(self.container, True)
-            if idx >= 0:
-                item = container.items[idx]
-                self.on_selection_changed(idx=idx, item=item)
+            idx = clamp(0, idx, len(self.container.items))
+            item = container.items[idx]
+            self.on_selection_changed(idx=idx, item=item)
         
     def on_selection_changed(self, *, idx: int, item):
         if not self._delayed_load:

@@ -7,13 +7,10 @@ from typing import Protocol, IO, Self, Tuple, List
 
 import wx
 
-from quivilib.util import rescale_by_size_factor
+from quivilib.util import rescale_by_size_factor, clamp
 
 log = logging.getLogger('IMG')
 
-
-def clamp(minvalue: float, value: float, maxvalue: float) -> float:
-    return max(minvalue, min(value, maxvalue))
 
 class BaseImageProt(Protocol):
     """Protocol for an image, direct from PIL/FreeImage.

@@ -313,7 +313,11 @@ class MainController(object):
             return
         self.canvas.close_img()
         self.file_list.open_parent()
+        parent_idx = self.file_list.selected_item_index
         container.delete_self(self.view)
+        #Remove the deleted item from the parent's list of items. The selection will be where the deleted item was.
+        self.model.container.refresh()
+        Publisher.sendMessage("container.changed", container=self.model.container, idx=parent_idx)
         Publisher.sendMessage("cache.flush")
 
     def delete_image(self, direct=True) -> None:

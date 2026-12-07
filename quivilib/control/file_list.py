@@ -136,7 +136,7 @@ class FileListController(object):
         container = self.model.container
         parent = container.open_parent()
         if parent and parent is not container:
-            self._set_container(parent)
+            self._set_container(parent, True)
             self.set_selection(container.path)
 
     def open_directory(self) -> None:

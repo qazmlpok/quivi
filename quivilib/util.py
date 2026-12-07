@@ -1,28 +1,24 @@
-import sys
-from pathlib import Path
-from functools import update_wrapper
-import traceback
 import locale
 import logging as log
 import string
+import sys
+import traceback
+from functools import update_wrapper
+from pathlib import Path
+from typing import TypeVar
+
 import wx
+
+T = TypeVar('T', bound=float)
+def clamp(minvalue: T, value: T, maxvalue: T) -> T:
+    return max(minvalue, min(value, maxvalue))
 
 def get_icon_for_extension(ext: str, small=True):
     if sys.platform == 'win32':
         from quivilib.windows.util import get_icon_for_extension as fn
         return fn(ext, small)
     size = wx.Size(16, 16) if small else wx.Size(32, 32)
-    #TODO (3,?): Investigate: this gives 'not found' message boxes
-    #Updated code for wx4; seems to work ok.
-    icon = None
-    #file_type = wx.TheMimeTypesManager.GetFileTypeFromExtension(ext[1:])
-    #if file_type:
-    #    icon = file_type.GetIcon()
-    #    if not icon.IsOk():
-    #        icon = None
-    if not icon:
-        icon = wx.ArtProvider.GetIcon(wx.ART_NORMAL_FILE, wx.ART_OTHER, size)
-    return icon
+    return wx.ArtProvider.GetIcon(wx.ART_NORMAL_FILE, wx.ART_OTHER, size)
 
 def get_icon_for_directory(small=True):
     if sys.platform == 'win32':
@@ -73,6 +69,7 @@ class ExceptionStr(object):
     def __call__(self):
         return '\n'.join(self.infos + ['(' + self.content + ')']) 
 
+
 def add_exception_info(exception, additional_info):
     str_fn = getattr(exception, "__str__", None)
     if not isinstance(str_fn, ExceptionStr):
@@ -84,7 +81,6 @@ def add_exception_custom_msg(exception, msg):
     def get_msg():
         return msg
     setattr(exception, 'get_custom_msg', get_msg)
-
 
 def is_frozen() -> bool:
     """Returns whether we are frozen via py2exe.

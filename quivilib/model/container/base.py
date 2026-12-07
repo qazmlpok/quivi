@@ -66,9 +66,10 @@ class BaseContainer(object):
     def close_container(self) -> None:
         pass
 
-    def refresh(self, show_hidden: bool) -> None:
+    def refresh(self, show_hidden: bool|None = None) -> None:
         """Calculate self.items"""
-        self.show_hidden = show_hidden
+        if show_hidden is not None:
+            self.show_hidden = show_hidden
         paths = self._list_paths()
         self.items = []
         for path, last_modified in paths:
@@ -78,11 +79,11 @@ class BaseContainer(object):
             except UnsupportedPathError:
                 continue
             #TODO: (2,3) Test: check is exceptions can be thrown inside the loop
-        
+
         #Fill in additional item info
         for idx, item in enumerate(self.items):
             item.full_path = self.get_item_path(idx)
-        
+
         self.sort_order = self._sort_order
 
     @property
