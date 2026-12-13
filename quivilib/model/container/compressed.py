@@ -283,9 +283,6 @@ class VirtualCompressedContainer(CompressedContainer):
             parent = VirtualCompressedContainer(parent_path, parent_name, parent_names,
                                                 parent_paths, self.original_container_path,
                                                 self._sort_order, self.show_hidden)
-        #TODO: (2,2) Test: test if this works
-        #Works on single-level archives, at least.
-        parent.selected_item = self.path
         return parent
 
     @property
