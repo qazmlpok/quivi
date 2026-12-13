@@ -179,15 +179,19 @@ class FileListController(object):
     def open_sibling(self, skip: int) -> None:
         Publisher.sendMessage('gui.freeze')
         try:
-            container = self.model.container
-            parent = container.open_parent()
-            if parent and parent is not container:
-                self.model.container = parent
-                nindex = parent.selected_item_index + skip
-                if 0 <= nindex < parent.item_count:
+            oldcontainer = self.model.container
+            parent = oldcontainer.open_parent()
+            if parent and parent is not oldcontainer:
+                parentidx = parent.get_item_index(oldcontainer.path)
+                assert parentidx != -1, "Parent should contain its child"
+                nindex = parentidx + skip
+                if 0 <= nindex < parent.item_count and parent.items[nindex].typ != ItemType.PARENT:
+                    #Open the parent, then open the next/prev item
+                    self._set_container(parent, True)
+                    self.set_selection(oldcontainer.path)
                     self.open_item(nindex)
                     if parent.items[nindex].typ == ItemType.IMAGE:
-                        parent.selected_item = nindex
+                        self.set_selection(nindex)
         finally:
             Publisher.sendMessage('gui.thaw') 
 

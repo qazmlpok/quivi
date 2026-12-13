@@ -66,6 +66,20 @@ class BaseContainer(object):
     def close_container(self) -> None:
         pass
 
+    def get_item_index(self, item: int|Path|Item) -> int:
+        """Returns the index of the provided item or path, or -1 if the item isn't in the list of items."""
+        if isinstance(item, Path):
+            for i in range(len(self.items)):
+                if self.items[i].path.name == item.name:
+                    return i
+            return -1
+        elif isinstance(item, Item):
+            if item not in self.items:
+                return -1
+            return self.items.index(item)
+        else:
+            raise RuntimeError("Invalid item given to get_item_index")
+
     def refresh(self, show_hidden: bool|None = None) -> None:
         """Calculate self.items"""
         if show_hidden is not None:
