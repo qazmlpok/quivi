@@ -2,13 +2,11 @@ import os
 import sys
 from datetime import datetime
 from pathlib import Path
-from pubsub import pub as Publisher
+from typing import IO, Sequence
 
 from quivilib.model.container import ItemType
 from quivilib.model.container.base import BaseContainer
 from quivilib.model.container.root import RootContainer
-
-from typing import IO
 
 
 def _is_hidden(path: Path) -> bool:
@@ -30,9 +28,8 @@ class DirectoryContainer(BaseContainer):
     def __init__(self, directory: Path, sort_order, show_hidden: bool) -> None:
         self.path = directory.resolve()
         BaseContainer.__init__(self, sort_order, show_hidden)
-        Publisher.sendMessage('container.opened', container=self)
 
-    def _list_paths(self) -> list[tuple[Path, datetime|None]]:
+    def _list_paths(self) -> Sequence[tuple[Path, datetime|None]]:
         paths = []
         for path in self.path.iterdir():
             last_modified: datetime|None = None
@@ -65,16 +62,14 @@ class DirectoryContainer(BaseContainer):
             parent = RootContainer(self.sort_order, self.show_hidden)
         else:
             parent = DirectoryContainer(self.path.parent, self._sort_order, self.show_hidden)
-        parent.selected_item = self.path
         return parent
 
     def open_image(self, item_index: int) -> IO[bytes]:
         img = self.items[item_index].path.open('rb')
         return img
 
-    def can_delete_contents(self) -> bool:
+    def can_delete_contents(self, index: int) -> bool:
         can_delete = False
-        index = self.selected_item_index
         if index != -1:
             if self.items[index].typ in (ItemType.IMAGE, ItemType.COMPRESSED):
                 can_delete = True

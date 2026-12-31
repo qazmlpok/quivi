@@ -10,6 +10,7 @@ from quivilib.model.container import SortOrder
 from quivilib.model.container.base import BaseContainer
 from quivilib.util import error_handler
 from quivilib.util import get_icon_for_extension, get_icon_for_directory
+from quivilib.util import clamp
 
 
 def _handle_error(exception, args, kwargs):
@@ -106,7 +107,7 @@ class FileList(wx.ListCtrl, FileListViewBase):
     def OnGetItemAttr(self, item: int):
         return None
     
-    def on_container_changed(self, *, container: BaseContainer):
+    def on_container_changed(self, *, container: BaseContainer, idx: int):
         self.container = container
         old_sel = self.GetFirstSelected()
         self.flush_icon_cache()
@@ -116,12 +117,13 @@ class FileList(wx.ListCtrl, FileListViewBase):
             #called with an index possibly bigger than the item count
             self.SetItemState(0, 0, wx.LIST_STATE_SELECTED | wx.LIST_STATE_FOCUSED)
         #This is required to clear any previous selection
-        sel = self.container.selected_item_index
         self.SetItemCount(0)
         self.SetItemCount(len(self.container.items))
         self.Refresh()
-        if sel >= 0:
-            self.on_selection_changed(idx=sel, item=self.container.selected_item)
+        idx = clamp(0, idx, len(self.container.items))
+
+        item = container.items[idx]
+        self.on_selection_changed(idx=idx, item=item)
         
     def flush_icon_cache(self):
         self.icon_cache = {}
@@ -190,8 +192,11 @@ class FileList(wx.ListCtrl, FileListViewBase):
     def handle_error(self, exception):
         self.Parent.Parent.handle_error(exception)
         
-    def _get_selected_index(self):
+    def _get_selected_index(self) -> int:
         return self.GetFirstSelected()
 
-    def show(self):
+    def show(self) -> None:
+        pass
+
+    def hide(self) -> None:
         pass

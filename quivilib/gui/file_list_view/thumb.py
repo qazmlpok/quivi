@@ -1,5 +1,6 @@
 import logging
 import threading
+import time
 from typing import Callable
 
 import wx
@@ -15,6 +16,7 @@ from quivilib.gui.file_list_view.base import FileListViewBase
 from quivilib.model import image
 from quivilib.model.container import ItemType, Item
 from quivilib.model.container.base import BaseContainer
+from quivilib.util import clamp
 from quivilib.util import error_handler, DebugTimer
 
 log = logging.getLogger('thumb')
@@ -50,18 +52,20 @@ class QuiviThumbnailCtrl(tc.ThumbnailCtrl, FileListViewBase):
     def on_item_selected(self, event):
         if not self._selecting_programatically:
             Publisher.sendMessage('file_list.selected', index=self.GetSelection())
-            
+
     @error_handler(_handle_error)
     def on_item_activated(self, event):
         Publisher.sendMessage('file_list.activated', index=self.GetSelection())
-    def on_container_changed(self, *, container: BaseContainer):
+
+    def on_container_changed(self, *, container: BaseContainer, idx: int):
         self.container = container
-        sel = self.container.selected_item_index
+
         self._delayed_load = not self.Parent.is_thumbnails()
         if not self._delayed_load:
             self._scrolled.ShowContainer(self.container, True)
-            if sel >= 0:
-                self.on_selection_changed(idx=sel, item=self.container.selected_item)
+            idx = clamp(0, idx, len(self.container.items))
+            item = container.items[idx]
+            self.on_selection_changed(idx=idx, item=item)
         
     def on_selection_changed(self, *, idx: int, item):
         if not self._delayed_load:
@@ -72,13 +76,18 @@ class QuiviThumbnailCtrl(tc.ThumbnailCtrl, FileListViewBase):
             finally:
                 self._selecting_programatically = False
             
-    def _get_selected_index(self):
+    def _get_selected_index(self) -> int:
         return self.GetSelection()
     
-    def show(self):
+    def show(self) -> None:
         if self._delayed_load:
             self._scrolled.ShowContainer(self.container, True)
             self._delayed_load = False
+        self._scrolled.Visibility(True)
+
+    def hide(self) -> None:
+        #TODO: This is only called when toggling thumbnails, not the entire panel. Figure this out later.
+        self._scrolled.Visibility(False)
 
 class QuiviThumb(tc.Thumb):
     def __init__(self, *args, **kwargs):
@@ -119,6 +128,7 @@ class QuiviScrolledThumbnail(tc.ScrolledThumbnail):
         self._tOutlineNotSelected = False
         self.thumbs_generated = False
         self._isrunning = False
+        self._visible = False
         self._thread = None
         Publisher.subscribe(self.on_program_closed, 'program.closed')
         self.SetDropShadow(False)
@@ -127,7 +137,10 @@ class QuiviScrolledThumbnail(tc.ScrolledThumbnail):
     def ShowThumbs(self, thumbs):
         #Prevent default behavior. GenerateThumbs handles the thread
         pass
-        
+
+    def Visibility(self, visible: bool):
+        self._visible = visible
+
     def on_program_closed(self, *, settings_lst=None):
         self._isrunning = False
         if self._thread:
@@ -135,13 +148,16 @@ class QuiviScrolledThumbnail(tc.ScrolledThumbnail):
         
     def ThreadImageContainer(self, container: BaseContainer):
         """ Threaded method to load images. Used internally. """
-        
         for count, item in enumerate(container.items):
+            if not self._isrunning:
+                return
             with DebugTimer(f'Loaded thumb #{count}.'):
-                if not self._isrunning:
-                    return
                 try:
-                    self.LoadImageContainer(container, item, count)
+                    self._loadImageContainer(container, item, count)
+                    #Delay thumbnail generation, moreso if the tab isn't visible
+                    #ms = 10 if self._visible else 300
+                    ms = 10
+                    time.sleep(ms / 1000)
                 except:
                     log.debug("Failed to generate thumbnail for image #%d" % count, exc_info=True)
             if count < 4 or count%4 == 0:
@@ -152,7 +168,7 @@ class QuiviScrolledThumbnail(tc.ScrolledThumbnail):
         log.debug('Thumbs done!')
         self._isrunning = False
 
-    def LoadImageContainer(self, container: BaseContainer, item: Item, index: int) -> None:
+    def _loadImageContainer(self, container: BaseContainer, item: Item, index: int) -> None:
         """ Threaded method to load images. Used internally. """
         #TODO: (2,2) Refactor: this should be moved inside the Item class
         bmp = None
@@ -160,10 +176,11 @@ class QuiviScrolledThumbnail(tc.ScrolledThumbnail):
             f = container.open_image(index)
             try:
                 img = image.open_direct(f, item.path)
+                bmp = img.create_thumbnail(300, 240, delay=True)
+                originalsize = (img.base_width, img.base_height)
+                img.close()
             finally:
                 f.close()
-            originalsize = (img.base_width, img.base_height)
-            bmp = img.create_thumbnail(300, 240, delay=True)
             alpha = False
             def delayed_fn(_bmp=bmp, _ext=None):
                 if callable(_bmp):
@@ -226,6 +243,7 @@ class QuiviScrolledThumbnail(tc.ScrolledThumbnail):
         self.UpdateShow()
 
     def GenerateThumbs(self, container: BaseContainer):
+        """Start the background thread that generates the thumbnails """
         if not self.thumbs_generated:
             self._isrunning = True
             self._thread = threading.Thread(target=self.ThreadImageContainer, args=(container,))

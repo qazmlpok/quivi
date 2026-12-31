@@ -3,10 +3,8 @@ import os
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Protocol, IO
+from typing import Protocol, IO, Sequence
 from zipfile import ZipFile as PyZipFile, ZipInfo
-
-from pubsub import pub as Publisher
 
 from quivilib import tempdir
 from quivilib.meta import PATH_SEP
@@ -130,9 +128,10 @@ class CompressedContainer(BaseContainer):
         archive: CompressedFileFormat|None = None
         for zipclass in classes:
             try:
-                archive = zipclass(self._path)
+                _archive = zipclass(self._path)
                 #this will force an exception if it's not the right type of file
-                archive.list_files()
+                _archive.list_files()
+                archive = _archive
                 break
             except Exception as e:
                 if firstExcep is None:
@@ -143,9 +142,8 @@ class CompressedContainer(BaseContainer):
         self.file: CompressedFileFormat = archive
 
         super().__init__(sort_order, show_hidden)
-        Publisher.sendMessage('container.opened', container=self)
 
-    def _list_paths(self) -> list[tuple[Path, datetime|None]]:
+    def _list_paths(self) -> Sequence[tuple[Path, datetime|None]]:
         paths: list[tuple[Path, datetime|None]] = []
         for path, last_modified in self.file.list_files():
             if not self.show_hidden and _is_hidden(path):
@@ -168,7 +166,6 @@ class CompressedContainer(BaseContainer):
 
     def open_parent(self) -> BaseContainer:
         parent = DirectoryContainer(self._path.parent, self._sort_order, self.show_hidden)
-        parent.selected_item = self._path
         return parent
     
     def open_container(self, item_index: int) -> BaseContainer:
@@ -203,7 +200,7 @@ class CompressedContainer(BaseContainer):
     def universal_path(self) -> Path|None:
         return self.path
     
-    def can_delete_contents(self) -> bool:
+    def can_delete_contents(self, index: int) -> bool:
         return False
     def can_delete_self(self) -> bool:
         return True
@@ -286,9 +283,6 @@ class VirtualCompressedContainer(CompressedContainer):
             parent = VirtualCompressedContainer(parent_path, parent_name, parent_names,
                                                 parent_paths, self.original_container_path,
                                                 self._sort_order, self.show_hidden)
-        #TODO: (2,2) Test: test if this works
-        #Works on single-level archives, at least.
-        parent.selected_item = self.path
         return parent
 
     @property
@@ -304,7 +298,7 @@ class VirtualCompressedContainer(CompressedContainer):
     def name(self):
         return self._name
     
-    def can_delete_contents(self) -> bool:
+    def can_delete_contents(self, index: int) -> bool:
         return False
     def can_delete_self(self) -> bool:
         return False

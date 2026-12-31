@@ -71,7 +71,7 @@ class Favorite:
     def __hash__(self):
         return hash(self.getKey())
         
-    def __eq__(self, other):
+    def __eq__(self, other: object):
         #return isinstance(other, self.__class__) and self.path == other.path and self.page == other.page
         #All placeholders for the same path are equal; this results in only a single placeholder for a given container.
         return isinstance(other, self.__class__) and self.path == other.path and (self.page is None) == (other.page is None)

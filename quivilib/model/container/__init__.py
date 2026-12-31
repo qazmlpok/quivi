@@ -14,11 +14,12 @@ class UnsupportedPathError(Exception):
 
 
 class Item(object):
-    def __init__(self, path:Path, last_modified=None, chktyp:bool = True, data=None) -> None:
+    def __init__(self, path: Path, last_modified=None, chktyp: bool = True, data=None) -> None:
         """Create a Item.
         
-        @param path: the item path
-        @chktyp: check type flag. If false, won't try to poke it to check
+        :param path: the item path
+        :param last_modified: File lastmodified timestamp. Displayed to user, can be used for sorting
+        :param chktyp: check type flag. If false, won't try to poke it to check
             if it is a file or a directory, which could raise errors
             with virtual paths in compressed files. Instead, will consider
             paths ending in slash as directories, otherwise files.
@@ -60,10 +61,10 @@ class Item(object):
         #(pseudo-inheritance)
         return getattr(self.path, name)
     
-    def __eq__(self, other):
-        return other and self.path == other
+    def __eq__(self, other: object):
+        return isinstance(other, self.__class__) and self.path == other.path
     
-    def __ne__(self, other):
+    def __ne__(self, other: object):
         return not self.__eq__(other)
 
     def __hash__(self):

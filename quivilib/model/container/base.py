@@ -1,19 +1,17 @@
+import operator
 import sys
 from datetime import datetime
 from pathlib import Path
-import operator
+from typing import IO, Sequence
 
-from pubsub import pub as Publisher
 from natsort import natsort_keygen, ns
 
 from quivilib.model.container import Item, ItemType, SortOrder
 from quivilib.model.container import UnsupportedPathError
 
-from typing import IO
 
 class BaseContainer(object):
     def __init__(self, sort_order: SortOrder, show_hidden: bool) -> None:
-        self._selected_item: Item|None = None
         self.items: list[Item] = []
         self._name: str
         self._sort_order = sort_order
@@ -47,7 +45,6 @@ class BaseContainer(object):
         if parent:
             self.items.insert(0, parent)
         self._sort_order = order
-        Publisher.sendMessage('container.changed', container=self)
 
     def open_container(self, item_index: int) -> 'BaseContainer':
         """Open a new container from this container's contents. Specifically, a directory or zipfile within the current dir/zip.
@@ -69,42 +66,47 @@ class BaseContainer(object):
     def close_container(self) -> None:
         pass
 
-    def refresh(self, show_hidden: bool) -> None:
-        self.show_hidden = show_hidden
+    def get_item_index(self, item: int|Path|Item) -> int:
+        """Returns the index of the provided item or path, or -1 if the item isn't in the list of items."""
+        if isinstance(item, Path):
+            for i in range(len(self.items)):
+                if self.items[i].path.name == item.name:
+                    return i
+            return -1
+        elif isinstance(item, Item):
+            if item not in self.items:
+                return -1
+            return self.items.index(item)
+        else:
+            raise RuntimeError("Invalid item given to get_item_index")
+
+    def refresh(self, show_hidden: bool|None = None) -> None:
+        """Calculate self.items"""
+        if show_hidden is not None:
+            self.show_hidden = show_hidden
         paths = self._list_paths()
         self.items = []
-        old_selected_item = self._selected_item
-        self._selected_item = None
-        selected_item = None
         for path, last_modified in paths:
             try:
                 item = Item(path, last_modified, not self.virtual_files, None)
                 self.items.append(item)
             except UnsupportedPathError:
                 continue
-            if old_selected_item == item:
-                selected_item = self.items[-1]
             #TODO: (2,3) Test: check is exceptions can be thrown inside the loop
-        
+
         #Fill in additional item info
         for idx, item in enumerate(self.items):
             item.full_path = self.get_item_path(idx)
-        
+
         self.sort_order = self._sort_order
-        if selected_item:
-            #TODO: (1,4) Improve: check if item has really changed before sending message?
-            #i.e., file has been modified (but it's probably overkill)
-            self.selected_item = selected_item
-            if selected_item.typ == ItemType.IMAGE:
-                Publisher.sendMessage('container.item.changed', index=self.items.index(selected_item))
 
     @property
     def item_count(self):
         return len(self.items)
 
     @property
-    def name(self):
-        pass
+    def name(self) -> str:
+        raise NotImplementedError()
 
     def get_item_name(self, item_index: int) -> str:
         path = self.items[item_index]
@@ -125,41 +127,11 @@ class BaseContainer(object):
         return self.items[item_index].last_modified
 
     @property
-    def selected_item(self):
-        return self._selected_item
-
-    @selected_item.setter
-    def selected_item(self, item: int|Path|Item) -> None:
-        old_selected_item = self._selected_item
-        if isinstance(item, int):
-            self._selected_item = self.items[item]
-        elif isinstance(item, Path):
-            lst = [i for i in self.items if i.path.name == item.name]
-            if lst:
-                self._selected_item = lst[0]
-        else:
-            if item in self.items:
-                self._selected_item = item
-            else:
-                raise RuntimeError("Invalid item set as selected")
-        if self._selected_item and self._selected_item != old_selected_item:
-            idx = self.items.index(self._selected_item)
-            Publisher.sendMessage('container.selection_changed', idx=idx, item=self._selected_item)
-
-    @property
-    def selected_item_index(self):
-        if self._selected_item is None:
-            return -1
-        try:
-            return self.items.index(self._selected_item)
-        except ValueError:
-            return -1 
-
-    @property
     def virtual_files(self) -> bool:
+        """Returns true if the files within this container don't exist directly on the file system, i.e. this is a compressed container"""
         return False
     
-    def can_delete_contents(self) -> bool:
+    def can_delete_contents(self, index: int) -> bool:
         """ Return true if this container allows deleting contents (zip files could but don't, for example). """
         raise NotImplementedError()
 
@@ -190,9 +162,12 @@ class BaseContainer(object):
         """Opens the image at the given index. Returns the contents as bytes"""
         raise NotImplementedError()
     
-    def _list_paths(self) -> list[tuple[Path, datetime|None]]:
+    def _list_paths(self) -> Sequence[tuple[Path, datetime|None]]:
         """Returns paths to all the items within the container. Includes ".." as a special item if appropriate."""
         raise NotImplementedError()
+
+    def __repr__(self) -> str:
+        return f'{self.__class__.__name__}({self.name})'
 
     @staticmethod
     def _delete_file(path, window=None):

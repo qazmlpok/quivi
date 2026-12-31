@@ -83,7 +83,7 @@ class MainController(object):
         #This will send messages due to opening the default container
         #TODO: Probably should move that out of the constructor...
         self.file_list = FileListController(self.model, self.model.container)
-        self.wallpaper = WallpaperController(self.model)
+        self.wallpaper = WallpaperController(self.model, self.file_list)
         self.options = OptionsController(self, self.model)
         
         self.debugController = None
@@ -131,9 +131,17 @@ class MainController(object):
         #This will reset zoom even if it isn't a spread - worth checking?
         self.canvas.set_zoom_by_current_fit()
 
-    def select_next(self, skip: int):
-        """Instruct the filelist to navigate to the next (previous, if skip == -1) image or group of images"""
-        self.file_list.select_next(skip)
+    def nav_forward(self):
+        """Instruct the filelist to navigate to the next image or group of images.
+        The canvas is involved because the canvas needs to decide what "next" means.
+        """
+        self.canvas.nav_forward()
+
+    def nav_backward(self):
+        """Instruct the filelist to navigate to the previous image or group of images.
+        The canvas is involved because the canvas needs to decide what "next" means.
+        """
+        self.canvas.nav_backward()
 
     def MaybeMaximize(self):
         """
@@ -239,7 +247,7 @@ class MainController(object):
         """
         path = self.model.container.universal_path
         if path:
-            idx = self.model.container.selected_item_index
+            idx = self.file_list.selected_item_index
             filename = self.model.container.items[idx].namebase
             placeholder = Favorite(path, idx, filename)
             self.model.favorites.insert(placeholder)
@@ -276,13 +284,15 @@ class MainController(object):
             #Keep data available even after application close.
             wx.TheClipboard.Flush()
             wx.TheClipboard.Close()
-        
+
+    #region File deletion
     def delete(self):
         """ Calls either delete_container or delete_image depends on whether a zip file or directory is open."""
         container = self.model.container
+        idx = self.file_list.selected_item_index
         if container.can_delete_self():
             self.delete_container(False)
-        elif container.can_delete_contents():
+        elif container.can_delete_contents(idx):
             self.delete_image(False)
         #Else, do nothing. _can_delete should have returned false.
 
@@ -303,7 +313,11 @@ class MainController(object):
             return
         self.canvas.close_img()
         self.file_list.open_parent()
+        parent_idx = self.file_list.selected_item_index
         container.delete_self(self.view)
+        #Remove the deleted item from the parent's list of items. The selection will be where the deleted item was.
+        self.model.container.refresh()
+        Publisher.sendMessage("container.changed", container=self.model.container, idx=parent_idx)
         Publisher.sendMessage("cache.flush")
 
     def delete_image(self, direct=True) -> None:
@@ -311,7 +325,8 @@ class MainController(object):
         The `direct` parameter is true if this was called directly via command, false if called by `delete`. This only affects messaging.
         """
         container = self.model.container
-        if not container.can_delete_contents():
+        idx = self.file_list.selected_item_index
+        if not container.can_delete_contents(idx):
             if direct:
                 #Only show a message if this is a direct command invocation.
                 dlg = wx.MessageDialog(self.view, _('The file was not deleted as this is not supported for zip archives'),
@@ -320,16 +335,15 @@ class MainController(object):
                 dlg.Destroy()
             return
 
-        index = self.model.container.selected_item_index
-        filetype = self.model.container.items[index].typ
-        if not self._ask_delete_confirmation(self.view, container.get_item_name(index)):
+        filetype = self.model.container.items[idx].typ
+        if not self._ask_delete_confirmation(self.view, container.get_item_name(idx)):
             return
         #Release any handle on the file...
         img = self.canvas.get_img()
         if filetype == ItemType.IMAGE and img:
             img.hide()
-        container.delete_image(index, self.view)
-        self.file_list.refresh_after_delete(index)
+        container.delete_image(idx, self.view)
+        self.file_list.refresh_after_delete(idx)
 
     def _need_delete_confirmation(self):
         # No confirmation on win32 because it uses the recycle bin.
@@ -350,7 +364,9 @@ class MainController(object):
 
     def _can_delete(self):
         container = self.model.container
-        return container.can_delete_self() or container.can_delete_contents()
+        idx = self.file_list.selected_item_index
+        return container.can_delete_self() or container.can_delete_contents(idx)
+    #endregion
 
     def open_move_dialog(self):
         if not self.model.container.can_move:

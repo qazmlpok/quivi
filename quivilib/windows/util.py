@@ -3,50 +3,58 @@ import ctypes
 import wx
 
 
-def get_icon_for_extension(extension, small=True):
-    """dot is mandatory in extension"""
-    from win32com.shell import shell, shellcon
-    from win32con import FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_DIRECTORY
-    
-    flags = shellcon.SHGFI_ICON | shellcon.SHGFI_USEFILEATTRIBUTES
-    flags |= (shellcon.SHGFI_SMALLICON if small else shellcon.SHGFI_LARGEICON)
+if sys.platform == 'win32':
+    def get_icon_for_extension(extension: str, small=True) -> wx.Icon:
+        """dot is mandatory in extension"""
+        from win32com.shell import shell, shellcon
+        from win32con import FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_DIRECTORY
 
-    retval, info = shell.SHGetFileInfo(extension,
-                             FILE_ATTRIBUTE_NORMAL,
-                             flags)
-    # non-zero on success
-    assert retval
+        flags = shellcon.SHGFI_ICON | shellcon.SHGFI_USEFILEATTRIBUTES
+        flags |= (shellcon.SHGFI_SMALLICON if small else shellcon.SHGFI_LARGEICON)
 
-    hicon, iicon, attr, display_name, type_name = info
+        retval, info = shell.SHGetFileInfo(extension,
+                                 FILE_ATTRIBUTE_NORMAL,
+                                 flags)
+        # non-zero on success
+        assert retval
 
-    # Get the bitmap
-    icon = wx.Icon()
-    icon.CreateFromHICON(hicon)
-    return icon
+        hicon, iicon, attr, display_name, type_name = info
 
-def get_icon_for_directory(small=True):
-    from win32com.shell import shell, shellcon
-    from win32con import FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_DIRECTORY
-    
-    flags = shellcon.SHGFI_ICON | shellcon.SHGFI_USEFILEATTRIBUTES
-    flags |= (shellcon.SHGFI_SMALLICON if small else shellcon.SHGFI_LARGEICON)
+        # Get the bitmap
+        icon = wx.Icon()
+        icon.CreateFromHICON(hicon)
+        return icon
 
-    retval, info = shell.SHGetFileInfo('dummy',
-                             FILE_ATTRIBUTE_DIRECTORY,
-                             flags)
-    # non-zero on success
-    assert retval
+    def get_icon_for_directory(small=True) -> wx.Icon:
+        from win32com.shell import shell, shellcon
+        from win32con import FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_DIRECTORY
 
-    hicon, iicon, attr, display_name, type_name = info
+        flags = shellcon.SHGFI_ICON | shellcon.SHGFI_USEFILEATTRIBUTES
+        flags |= (shellcon.SHGFI_SMALLICON if small else shellcon.SHGFI_LARGEICON)
 
-    # Get the bitmap
-    icon = wx.Icon()
-    icon.CreateFromHICON(hicon)
-    return icon
+        retval, info = shell.SHGetFileInfo('dummy',
+                                 FILE_ATTRIBUTE_DIRECTORY,
+                                 flags)
+        # non-zero on success
+        assert retval
 
-def delete_file(path, window):
-    from win32com.shell import shell, shellcon
-    
-    hwnd = window.GetHandle()
-    flags = shellcon.FOF_ALLOWUNDO
-    shell.SHFileOperation((hwnd, shellcon.FO_DELETE, path, None, flags, None, None))
+        hicon, iicon, attr, display_name, type_name = info
+
+        # Get the bitmap
+        icon = wx.Icon()
+        icon.CreateFromHICON(hicon)
+        return icon
+
+    def delete_file(path: str, window: wx.Window) -> None:
+        from win32com.shell import shell, shellcon
+
+        hwnd = window.GetHandle()
+        flags = shellcon.FOF_ALLOWUNDO
+        shell.SHFileOperation((hwnd, shellcon.FO_DELETE, path, None, flags, None, None))
+else:
+    def get_icon_for_extension(extension: str, small=True) -> wx.Icon:
+        raise NotImplementedError()
+    def get_icon_for_directory(small=True) -> wx.Icon:
+        raise NotImplementedError()
+    def delete_file(path: str, window: wx.Window) -> None:
+        raise NotImplementedError()

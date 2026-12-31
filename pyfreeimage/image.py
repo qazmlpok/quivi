@@ -8,7 +8,7 @@ from quivilib.interface.imagehandler import BaseImageProt
 
 class Image(BaseImageProt):
     @classmethod
-    def allocate(cls, width, height, bpp, red_mask=0, green_mask=0, blue_mask=0):
+    def allocate(cls, width: int, height: int, bpp: int, red_mask=0, green_mask=0, blue_mask=0):
         lib = library.load()
         dib = lib.Allocate(width, height, bpp, red_mask, green_mask, blue_mask)
         if not dib:

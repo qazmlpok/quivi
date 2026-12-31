@@ -7,10 +7,7 @@ from wx import FileDataObject, DropSource
 from quivilib.model.favorites import FavoriteMenuItem
 
 
-class FileListViewBase(object):
-    def __init__(self):
-        pass
-    
+class FileListViewBase(wx.Window):
     def on_context_menu(self, event):
         menu = wx.Menu()
         #Kinda ugly reference to the MainWindow list of favorites...
@@ -27,18 +24,17 @@ class FileListViewBase(object):
             return
         class Dummy:
             idx = sel
-            path: Path = None
+            path: Path | None = None
         obj = Dummy()
         Publisher.sendMessage('file_list.begin_drag', obj=obj)
         if obj.path:
             do = FileDataObject()
             do.AddFile(str(obj.path))
-            ds = DropSource(self)
-            ds.SetData(do)
+            ds = DropSource(do, self)
             ds.DoDragDrop(wx.Drag_CopyOnly)
             
-    def _get_selected_index(self):
+    def _get_selected_index(self) -> int:
         raise NotImplementedError()
     
-    def show(self):
+    def show(self) -> None:
         raise NotImplementedError()

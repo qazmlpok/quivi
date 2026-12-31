@@ -147,7 +147,7 @@ class BaseCanvas(object):
         self.zoom = factor
         
         self.center()
-        Publisher.sendMessage(f'{self.name}.fit.changed', FitType=fit_type, IsSpread=is_spread)
+        self._sendMessage(f'{self.name}.fit.changed', FitType=fit_type, IsSpread=is_spread)
 
     def _zoom_image(self, zoom: float) -> bool:
         """ Shared logic between zoom_to_center (default behavior) and zoom_to_point (new behavior)

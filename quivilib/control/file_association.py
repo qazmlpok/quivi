@@ -236,7 +236,7 @@ class AssociationManager(object):
 
     def register_prog_id(self, user, ext, friendly_name, command):
         prog_id = ProgId(get_prog_id_name(ext), friendly_name, user)
-        prog_id.default_icon = util.get_exe_path() + ',-' + str(ICON_ID)
+        prog_id.default_icon = util.get_exe_path() / (',-' + str(ICON_ID))
         prog_id.save()
         prog_id.add_action(Action('open', command))
         return prog_id

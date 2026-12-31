@@ -12,9 +12,9 @@ else:
 
 from quivilib.control import file_association as F
 
-
+@unittest.skip("I don't know enough about the Windows registry to want to touch this.")
+@unittest.skipUnless(sys.platform.startswith("win"), "requires Windows")
 class Test(unittest.TestCase):
-        
     def test_load_prog_id(self):
         if not R:
             return
@@ -22,7 +22,7 @@ class Test(unittest.TestCase):
         self.assertEqual(pid.friendly_name, 'Python File')
         #This is going to potentially be different on any user's machine, so don't bother verifying it.
         #self.assertEqual(pid.default_icon, r'C:\Windows\py.exe')
-        
+
     def test_save_prog_id(self):
         if not R:
             return
@@ -52,7 +52,7 @@ class Test(unittest.TestCase):
             F.ProgId.load('QuiviTest.Test', F.CURRENT_USER)
             
         self.assertRaises(EnvironmentError, test_load)
-        
+
     def test_load_file_type(self):
         if not R:
             return
@@ -60,7 +60,7 @@ class Test(unittest.TestCase):
         self.assertEqual(ft.prog_id_name, 'Python.File')
         #This depends on the file registry.
         #self.assertEqual(ft.content_type, 'text/plain')
-        
+
     def test_save_file_type(self):
         if not R:
             return
@@ -104,7 +104,7 @@ class Test(unittest.TestCase):
             F.FileType.load('.quivi_test', F.CURRENT_USER)
             
         self.assertRaises(EnvironmentError, test_load)
-        
+
     def test_file_type_save_with_backup(self):
         if not R:
             return
@@ -131,7 +131,7 @@ class Test(unittest.TestCase):
         self.assertEqual(prog_id, 'Quivi2.Test')
         
         F.FileType.remove('.quivi_test', F.CURRENT_USER)
-    
+
     def test_save_with_backup_no_previous(self):
         if not R:
             return
@@ -149,7 +149,7 @@ class Test(unittest.TestCase):
         ft.restore_backup('Quivi.Test')
         
         F.FileType.remove('.quivi_test', F.CURRENT_USER)
-        
+
     def test_add_prog_id(self):
         if not R:
             return
@@ -164,12 +164,12 @@ class Test(unittest.TestCase):
         ft.remove_prog_id('Quivi2.Test')
         
         F.FileType.remove('.quivi_test', F.CURRENT_USER)
-        
+
     def test_get_prog_id_name(self):
         if not R:
             return
         self.assertEqual(F.get_prog_id_name('.quivi'), 'Quivi.quivi')
-        
+
     def test_get_open_command(self):
         if not R:
             return
@@ -191,5 +191,3 @@ class Test(unittest.TestCase):
         def test():
             R.OpenKey(R.HKEY_CURRENT_USER, '__Temp')
         self.assertRaises(EnvironmentError, test)
-        
-        

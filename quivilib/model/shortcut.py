@@ -12,8 +12,8 @@ class Shortcut(object):
     def name(self):
         return GetAcceleratorName((self.flags, self.key_code))
 
-    def __eq__(self, other):
-        return other and self.flags == other.flags and self.key_code == other.key_code
+    def __eq__(self, other: object):
+        return other and isinstance(other, self.__class__) and self.flags == other.flags and self.key_code == other.key_code
         
     def __hash__(self):
         return hash((self.key_code, self.flags))

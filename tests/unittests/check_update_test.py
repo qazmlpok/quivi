@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from pubsub import pub as Publisher
 
 import logging
-logging.basicConfig(encoding='utf8')
+logging.basicConfig()
 logging.getLogger().setLevel(logging.ERROR)
 
 DOWN_URL = 'http://example.com/down'
