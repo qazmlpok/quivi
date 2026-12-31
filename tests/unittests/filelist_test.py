@@ -2,6 +2,7 @@ import unittest
 from pathlib import Path
 
 from quivilib.control.file_list import FileListController
+from quivilib.meta import PATH_SEP
 from quivilib.model.container import SortOrder, Item
 from quivilib.model.container.compressed import CompressedContainer, VirtualCompressedContainer
 from quivilib.model.container.directory import DirectoryContainer
@@ -124,6 +125,7 @@ class Test(unittest.TestCase):
         zippath = Path('./tests/dummy.zip')
         dirpath = Path('./tests/dummy')
         imgpath = Path('./tests/dummy/teste.jpg')
+        nested = Path(PATH_SEP.join([str(zippath), 'ateste.zip']))
 
         self.file_list.open_path(dirpath)
         self.assertTrue(isinstance(self.app.container, DirectoryContainer))
@@ -135,6 +137,24 @@ class Test(unittest.TestCase):
 
         self.file_list.open_path(imgpath)
         self.assertTrue(isinstance(self.app.container, DirectoryContainer))
+        self.assertEqual(self.file_list.selected_item.name, 'teste.jpg')
+
+        self.file_list.open_path(nested)
+        self.assertTrue(isinstance(self.app.container, VirtualCompressedContainer))
+        # Selection is undefined without autoopen
+        self.file_list.set_selection(1)
+        self.assertEqual(self.file_list.selected_item.name, 'python.png')
+
+    def test_open_sibling(self):
+        # Open path modifies state; don't attempt a double close.
+        self.zip = None
+
+        zippath = Path('./tests/dummy.zip')
+        nested = Path(PATH_SEP.join([str(zippath), 'ateste.zip']))
+
+        self.file_list.open_path(nested)
+        self.file_list.open_sibling(1)
+        #Default sorted order is zip, jpg, gif.
         self.assertEqual(self.file_list.selected_item.name, 'teste.jpg')
 
     def test_select_next(self):

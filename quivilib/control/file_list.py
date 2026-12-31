@@ -306,7 +306,7 @@ class FileListController(object):
 
     def set_selection(self, item: int|Path|Item):
         """Modifies the current selection to the given...
-        int: change index to the provided value. Throws if out of range.
+        int: Change index to the provided value. Throws if out of range.
         Path: Change selection to the item matching the given path. Does nothing if not found.
         Item: Change selection to the item, if it exists. Does nothing if not found.
         """
