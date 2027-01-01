@@ -1,13 +1,13 @@
 from quivilib.interface.imagehandler import ImageHandler
-from quivilib.model.canvas.canvas import Canvas
+from quivilib.model.canvas.basecanvas import BaseCanvas
 
 
-class DualPageCanvas(Canvas):
+class DualPageCanvas(BaseCanvas):
     """A canvas that displays two images at once, side by side. If an image is calculated as a spread, it will take up the entire canvas.
     The actual display should mimic a real book, meaning the first page is shown by itself
     e.g. [1], [2, 3], [4+5] [6, 7], [8, 9] (with 4+5 being a single combined page). Misaligned spreads will need to make the preceding page display alone
     """
-    def __init__(self, name: str, settings, oldobj: Canvas | None = None):
+    def __init__(self, name: str, settings, oldobj: BaseCanvas | None = None):
         super().__init__(name, settings, oldobj)
         self.second_img: ImageHandler | None = None
 

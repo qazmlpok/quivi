@@ -1,5 +1,3 @@
-import wx
-
 from quivilib.control.cache import ImageCacheLoaded
 from quivilib.control.canvas.canvas import CanvasController
 from quivilib.interface.canvasadapter import CanvasLike
@@ -19,7 +17,7 @@ class DualPageCanvasController(CanvasController):
         if oldcontroller is not None:
             oldcanvas = oldcontroller.canvas
         canvas = DualPageCanvas('canvas', settings, oldcanvas)
-        super().__init__(view, canvas, settings, oldcontroller)
+        super().__init__(view, settings, canvas=canvas, oldcontroller=oldcontroller)
 
     def on_request_open_image(self, *, container, item, preload=False):
         #Do something

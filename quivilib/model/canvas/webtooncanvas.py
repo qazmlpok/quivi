@@ -1,14 +1,14 @@
 from quivilib.interface.imagehandler import ImageHandler
-from quivilib.model.canvas.canvas import Canvas
+from quivilib.model.canvas.canvas import BaseCanvas
 from quivilib.model.commandenum import FitSettings
 
 
-class WebtoonCanvas(Canvas):
+class WebtoonCanvas(BaseCanvas):
     """A canvas that displays all images (at the same width) at once, on top of each other. Intended for the display of Webtoons
     If a 90 or 270 degree rotation is used, this needs to instead display everything side by side.
     The point is that everything is displayed as if it were a single, concatenated image.
     """
-    def __init__(self, name: str, settings, oldobj = None):
+    def __init__(self, name: str, settings, oldobj: BaseCanvas|None = None):
         super().__init__(name, settings, oldobj)
 
     def is_grouped(self):

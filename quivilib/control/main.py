@@ -10,6 +10,7 @@ from quivilib import meta
 from quivilib import tempdir, util
 from quivilib.control.cache import ImageCache
 from quivilib.control.canvas.canvas import CanvasController
+from quivilib.control.canvas.singlepagecanvas import SinglePageCanvasController
 from quivilib.control.check_update import UpdateChecker
 from quivilib.control.debug import DebugController
 from quivilib.control.file_list import FileListController

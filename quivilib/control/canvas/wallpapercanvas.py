@@ -4,7 +4,7 @@ import wx
 
 from quivilib.control.canvas.canvas import BaseCanvasController
 from quivilib.interface.canvasadapter import CanvasLike
-from quivilib.model.canvas.canvas import PaintedRegion
+from quivilib.model.canvas.basecanvas import PaintedRegion
 from quivilib.model.canvas.wallpapercanvas import WallpaperCanvas
 
 ZOOM_FACTOR = 25

@@ -7,7 +7,7 @@ from quivilib.model import Settings
 from quivilib.model.canvas.webtooncanvas import WebtoonCanvas
 
 
-class DualPageCanvasController(CanvasController):
+class WebtoonCanvasController(CanvasController):
     """A canvas that displays multiple images at once, stacked on top of each other. This is to emulate a browser/smartphone's display
     of a webtoon (or "infinite scroll" mode for any comic)
     """
@@ -18,7 +18,7 @@ class DualPageCanvasController(CanvasController):
         if oldcontroller is not None:
             oldcanvas = oldcontroller.canvas
         canvas = WebtoonCanvas('canvas', settings, oldcanvas)
-        super().__init__(view, canvas, settings, oldcontroller)
+        super().__init__(view, settings, canvas=canvas, oldcontroller=oldcontroller)
 
     def on_request_open_image(self, *, container, item, preload=False):
         #Do something

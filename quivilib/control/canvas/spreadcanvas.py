@@ -1,9 +1,7 @@
-import wx
-
 from quivilib.control.canvas.canvas import CanvasController
 from quivilib.interface.canvasadapter import CanvasLike
 from quivilib.model import Settings
-from quivilib.model.canvas.canvas import SpreadPageCanvas
+from quivilib.model.canvas.spreadcanvas import SpreadPageCanvas
 
 
 class SpreadCanvasController(CanvasController):
@@ -16,7 +14,7 @@ class SpreadCanvasController(CanvasController):
         if oldcontroller is not None:
             oldcanvas = oldcontroller.canvas
         canvas = SpreadPageCanvas('canvas', settings, oldcanvas)
-        super().__init__(view, canvas, settings, oldcontroller)
+        super().__init__(view, settings, canvas=canvas, oldcontroller=oldcontroller)
 
     #I think this only needs the default zoom function change.
     #It's kinda so trivial I can't be bothered to do anything right now

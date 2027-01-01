@@ -10,8 +10,7 @@ from quivilib.control.cache import ImageCacheLoadRequest, ImageCacheLoaded
 from quivilib.control.canvas.basecanvas import BaseCanvasController
 from quivilib.interface.canvasadapter import CanvasLike
 from quivilib.model import image
-from quivilib.model.canvas.basecanvas import PaintedRegion
-from quivilib.model.canvas.canvas import Canvas
+from quivilib.model.canvas.basecanvas import BaseCanvas, PaintedRegion
 from quivilib.model.commandenum import FitSettings
 from quivilib.model.settings import Settings
 from quivilib.util import DebugTimer
@@ -22,17 +21,16 @@ log = logging.getLogger('control.canvas')
 
 
 class CanvasController(BaseCanvasController):
+    """
+    Abstract base class for the different types of canvas used to display image(s) in the main window.
+    This is separate from the WallpaperCanvas
+    """
     #TODO: (1,4) Refactor: all canvas.changed should be sent by the model, but it would
     #      send repeated messages.
     #TODO: (1,3) Improve: messages should only be sent if something has really changed
-    
-    def __init__(self, view: CanvasLike, settings: Settings, oldcontroller: CanvasController | None = None):
+
+    def __init__(self, view: CanvasLike, settings: Settings, canvas: BaseCanvas, oldcontroller: CanvasController | None = None):
         self.settings: Settings = settings
-        #PEP 823. Using 'and' gives wrong type hint.
-        oldcanvas = None
-        if oldcontroller is not None:
-            oldcanvas = oldcontroller.canvas
-        canvas = Canvas(view, settings, oldcanvas)
         super().__init__('canvas', view, canvas=canvas)
 
         self.pending_request: ImageCacheLoadRequest|None = None

@@ -17,6 +17,7 @@ STICKY_LIMIT = 2
 
 
 class BaseCanvas(object):
+    """Abstract base class for a canvas that is used to display images."""
     def __init__(self, name: str, view: CanvasLike, settings, oldobj: 'BaseCanvas|None' = None) -> None:
         self.name = name
         if settings:
@@ -120,14 +121,8 @@ class BaseCanvas(object):
             return
         view_w = self.view_width
         view_h = self.view_height
-        spread = self._get_bool_setting('DetectSpreads')
         img_w = self.img.base_width
         img_h = self.img.base_height
-        is_spread = False
-        if spread and self.is_spread(self.img):
-            img_w = (img_w+1) // 2
-            #Used for status bar updates. Will be reported even if it doesn't matter (e.g. fit height). Is this bad?
-            is_spread = True
 
         if (fit_type & FitSettings.FitType.WINDOW) == FitSettings.FitType.WINDOW:
             factor = rescale_by_size_factor(img_w, img_h, view_w, view_h)
@@ -145,9 +140,9 @@ class BaseCanvas(object):
         if (fit_type & FitSettings.FitType._OVERSIZE):
             factor = 1 if factor > 1 else factor
         self.zoom = factor
-        
+
         self.center()
-        self._sendMessage(f'{self.name}.fit.changed', FitType=fit_type, IsSpread=is_spread)
+        self._sendMessage(f'{self.name}.fit.changed', FitType=fit_type)
 
     def _zoom_image(self, zoom: float) -> bool:
         """ Shared logic between zoom_to_center (default behavior) and zoom_to_point (new behavior)
@@ -155,7 +150,7 @@ class BaseCanvas(object):
         Returns True if the zoom level changed. Caller needs to handle the left/top adjustment.
         """
         assert self.img is not None
-        
+
         if 0.01 <= zoom <= 16 and not math.isclose(zoom, self._zoom, rel_tol=1e-05):
             original_zoom = self._zoom
             if math.isclose(zoom, 1, rel_tol=1e-03):
@@ -262,7 +257,7 @@ class BaseCanvas(object):
         if reverse_direction:
             amount = -amount
         self.left += amount
-    
+
     def scroll_vert(self, amount: int, reverse_direction = False):
         """ Scrolls the canvas. Calls _set_top.
         However if the image is wider than the viewport and the canvas is already scrolled
@@ -282,7 +277,7 @@ class BaseCanvas(object):
                 self.scroll_hori(amount, rtl)
         else:
             self.sticky = 0
-        
+
     def center(self):
         #TODO: Should rename. This only centers if the img is smaller than the viewport
         scr_w = self.view_width
