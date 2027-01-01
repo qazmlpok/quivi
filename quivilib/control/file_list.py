@@ -7,7 +7,7 @@ import wx
 from pubsub import pub as Publisher
 
 from quivilib import meta
-from quivilib.control.cache import ImageCacheLoadRequest
+from quivilib.control.cache import ImageCacheLoadRequest, ContainerImageSizeRequest
 from quivilib.i18n import _
 from quivilib.meta import PATH_SEP
 from quivilib.model import App
@@ -28,6 +28,27 @@ def _ask_delete_favorite(window, path: Path):
     res = dlg.ShowModal()
     dlg.Destroy()
     return res
+
+#Filelist is what controls navigation. The 'next' command (`select_next`) goes here.
+#This means filelist also needs to be subclassed (unless I want to rewrite everything, which I don't).
+#This should only need 3: Basic, Dual, Infinite. Spread/not are both single page.
+#Dual: On opening a container, check resolution of everything. Divide into groups. page 1 is a group; spreads are a group; otherwise a group is 2 pages.
+#Infinite: ???
+#Navigating in dual requires advancing a group and notifying that two images are available
+#Most navigation in webtoon will be via scrollwheel. This means the _view_ is responsible for requesting images - they must be loaded before they're visible for seamless display
+# ... which means double message passing, basically.
+#Something needs to track the dimensions (at least height) of all images, so the view can say "user jumped to height 10,000 - I need the visible images"
+#(Zoom is gonna mess with that. Sigh).
+
+#Don't make subclasses. I think I do need a "mode" state thing.
+#When switching canvas types, fire a message that tells the filelist how to work.
+#_every_ method of selecting an item in dual page made needs to potentially open the next page,
+#and the next/prev behavior differs based on mode. That's easier, because I _think_ only one function relies on current selection
+#-No, that won't work well for webtoon mode. It requires knowledge of the canvas.
+#Since it needs to say how much extra height is needed.
+#Does it need to work for webtoon mode?
+
+#The first thing to do is _probably_ to just calculate and store all of the dimensions, which I currently have no way to do.
 
 class FileListController(object):
     """Manages the currently opened container (i.e. a zipfile or a directory).
@@ -75,7 +96,7 @@ class FileListController(object):
         self.model.container.sort_order = sort_order
         #Could only fire if sort order changed.
         Publisher.sendMessage('container.changed', container=self.model.container, idx=self.selected_item_index)
-        
+
     def on_file_list_begin_drag(self, *, obj: Any):
         # Note - this is modifying the input object
         if not self.model.container.virtual_files:
@@ -108,7 +129,16 @@ class FileListController(object):
                 Publisher.sendMessage('favorites.changed', favorites=self.model.favorites, settings=self.model.settings)
                 Publisher.sendMessage('favorite.opened', favorite=False)
 
+    #This is at least internal to filelist...
     def open_item(self, item_index: int) -> None:
+        # --
+        # This will need to open _at least_ the specified image.
+        # For WebToon, for example, it will:
+        # a) Open this image. Get the dimensions
+        # b) Canvas realizes this doesn't fill the display (it should also insist on extra padding)...
+        # c) Canvas requests the next image as well, repeat until satisfied
+        # Additionally, if the dimensions are already (sufficiently) known, this can skip the back and forth and request exactly what's needed.
+        # --
         container = self.model.container
         item = container.items[item_index]
         if item.typ == ItemType.IMAGE:
@@ -165,6 +195,16 @@ class FileListController(object):
     def select_next(self, skip: int) -> None:
         nindex = self.selected_item_index + skip
         self.select_index(nindex)
+
+    def select_next_group(self, skip: int) -> None:
+        #This should only apply for dual mode. Webtoon will need to do its own thing and not ever call *next.
+        #`container.selected_item_index` is the main selection. There may be a "secondary selection", which _should_ always be idx+1
+        #if secondary is None, going forward, Request the next item and potentially the one after that.
+        #If secondary is not None, going forward, request the item after secondary and potentially the one after that.
+        #No sec, backwards: Request the previous item and potentially the one after that.
+        #Sec, backwards: Request the previous item and potentially the one after that.
+        #    (so backwards is always the same)
+        pass
 
     def open_selected_container(self) -> None:
         #This is called via command, not list_ctrl.
@@ -341,7 +381,7 @@ class FileListController(object):
         try:
             return self.model.container.items.index(self._selected_item)
         except ValueError:
-            return -1 
+            return -1
 
     def toggle_show_hidden(self) -> None:
         self.show_hidden = not self.show_hidden
@@ -372,6 +412,47 @@ class FileListController(object):
     def _set_container(self, container: BaseContainer, skip_open=False) -> None:
         if self.model.container is not None:
             self.model.container.close_container()
+
+        #This needs to get all of the image sizes
+        # - This shouldn't require a full load, so it should be fast.
+        # This does need to be done all at once, for the case of loading a placeholder
+        #...or, I guess, in _some_ situations it needs to be done all at once.
+        #Otherwise the first page is guaranteed to be its own group
+        #and webtoon move just loads things until it doesn't need to load more
+        #Either way I need a mechanism to load all at once, and I don't have one.
+        #I think it should be here, not container, but how best to communicate with the image loaders?
+        #----
+        #No. This does not need to be perfect. Honestly it shouldn't try.
+        #Page 1 is its own group. After that. _try_ to group as data becomes available.
+        #Requesting the next page merely also requests the page after it.
+        #Jumping to a specific page should treat that page as the lower page in a group, unless its already known. And proceed from there.
+        #Furthermore, I intended to have commands to "shift" the computed layout. For example, if the first image is a credit page,
+        #things get out of sync. This should be fixable.
+        #Instead of shift, maybe four commands: Mark [lower/upper] page as [single/double]
+        #Mark as single would be to fix a credit page throwing things off. Advance to next page. Mark lower as single. Now it displays as one.
+        #Mark as double is to fix pages that were manually marked as single, or if the first page _isn't_ supposed to be by itself
+        #(I don't know how mags work. I don't know they're _guaranteed_ to put a new chapter as if it was a new book)
+        #I'm trying to read some manga and I can't fucking tell. Sigh.
+        #Either way, make a basic best guess, then allow the user to fix it.
+        #So figure out how those commands should work
+        #-----
+        #Knowing the full size will be needed for webtoon mode, if I add a "scroll %" widget like I plan to. That will require knowing everything.
+        #I need to implement a "get everything, now" load so I can know how long it takes to slurp ~200 images.
+        #but I can also do it slowly. Maybe something like:
+        #On container load (while in dual/web mode), start loading all images, slowly.
+        #If it's ever needed (i.e. on a big page jump), immediately load everything (and block until that's done)
+        #Both go through the cache, so ideally this also takes advantage of fully-loaded images when possible.
+        #-----
+        #Comments on the cache.
+        #The cache does not have any kind of delay/slow mechanism. It will process every item in the cache at once.
+        #Adding any kind of process would muck things up. Basic explanation:
+        #1. Immediately try to get a semaphore. This blocks, because it is initialized at 0, not 1.
+        #2. The main thread will make a cache request; this adds to the queue, and the semaphore is released (despite not being acquired - it's not doing things by the book)
+        #3. The release() unblocks the cache daemon thread. This processes the requests, all at once.
+        #4. When finished, it keeps looping. When it has no items left, it breaks (still in an outer-While-True) and acquires again.
+        #5. This _eventually_ blocks - in practice there will be ~3 runs, because 3 files were requested but all were processed at once.
+        #--
+        #So how to make that not burn through everything at once?
         self.model.container = container
         self._last_opened_item = None
 
@@ -399,3 +480,8 @@ class FileListController(object):
                         idx = 1
             if idx != -1:
                 self.set_selection(idx)
+        # Get the image sizes for everything at once
+        # This is temporary. In practice this should be done only if needed - meaning a sudden jump
+        # Instead, it should be trying to load all of these images _slowly_
+        size_request = ContainerImageSizeRequest(self.model.container)
+        Publisher.sendMessage('cache.get_image_sizes', request=size_request)

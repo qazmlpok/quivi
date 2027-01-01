@@ -69,7 +69,7 @@ class Item(object):
 
     def __hash__(self):
         return hash(self.path)
-
+    
     def __str__(self):
         return str(self.path)
     __repr__ = __str__

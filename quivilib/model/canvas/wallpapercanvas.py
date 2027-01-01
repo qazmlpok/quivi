@@ -85,4 +85,5 @@ class WallpaperCanvas(BaseCanvas):
             self.left = self.top = 0
         else:
             self.center()
-        Publisher.sendMessage(f'{self.name}.fit.changed', FitType=fit_type, IsSpread=False)
+        Publisher.sendMessage(f'{self.name}.fit.changed', FitType=fit_type)
+    #

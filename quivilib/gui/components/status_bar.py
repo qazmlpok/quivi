@@ -32,12 +32,10 @@ class QuiviStatusBar(wx.StatusBar):
         Publisher.subscribe(self.on_image_loading, 'container.image.loading')
         Publisher.subscribe(self.on_image_loaded, 'canvas.image.loaded')
 
-    def on_canvas_fit_changed(self, *, FitType, IsSpread=False):
+    def on_canvas_fit_changed(self, *, FitType):
         fit_choices = get_fit_choices()
         name = [name for name, typ in fit_choices if typ == FitType][0]
         txt = name
-        if IsSpread:
-            txt += ' ' + _('(Spread)')
         self.SetStatusText(txt, FIT_FIELD)
 
     def on_canvas_zoom_changed(self, *, zoom: float):

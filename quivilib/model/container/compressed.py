@@ -53,7 +53,7 @@ class ZipFile(CompressedFileFormat):
     def is_solid(self):
         #zip does not support solid archives
         return False
-    
+
     def list_files(self) -> list[tuple[Path, datetime]]:
         return [(path, datetime(*info.date_time))
                 for path,info in self.mapping.items()
@@ -65,9 +65,7 @@ class ZipFile(CompressedFileFormat):
             encpath = self.mapping[path]
         else:
             encpath = str(path)
-        # This could return a filehandle instead of slurping bytes. This appears to have no benefit in the general case.
-        #return self.file.open(encpath)
-        return io.BytesIO(self.file.read(encpath))
+        return self.file.open(encpath)
 
     def close(self) -> None:
         self.file.close()
@@ -92,15 +90,15 @@ class RarFileExternal(CompressedFileFormat):
 
     def is_solid(self):
         return self.file.is_solid()
-    
+
     def list_files(self):
         return [(Path(f.filename), datetime(*f.date_time))
                 for f in self.file.infolist() 
                 if f.filename[-1] not in '\\/']
         
     def open_file(self, path: Path) -> IO[bytes]:
-        #This could return a filehandle instead of slurping bytes (do not do this on a solid archive). This appears to have no benefit in the general case.
-        #return self.file.open(self.conv_path(path))
+        # return self.file.open(self.conv_path(path))
+        # - Strange, this is slower than reading in the entire file. It might be more memory efficient, but it makes me think something is happening.
         return io.BytesIO(self.file.read(self.conv_path(path)))
 
     def close(self) -> None:
@@ -281,8 +279,7 @@ class VirtualCompressedContainer(CompressedContainer):
             parent_paths = self.parent_paths[:]
             parent_path = parent_paths.pop()
             parent = VirtualCompressedContainer(parent_path, parent_name, parent_names,
-                                                parent_paths, self.original_container_path,
-                                                self._sort_order, self.show_hidden)
+                                self._sort_order, self.show_hidden)
         return parent
 
     @property

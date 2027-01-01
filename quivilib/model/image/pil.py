@@ -78,7 +78,7 @@ class PilWrapper(BaseImageProt):
         img.paste( (r,g,b), (0, 0, img.size[0], img.size[1]))
     def convert(self, *args, **kwargs) -> 'PilWrapper':
         return PilWrapper(self.img.convert(*args, **kwargs))
-        
+
     def paste(self, src, left: int, top: int, alpha: int = 256) -> None:
         #I honestly have no idea what the FI code is doing or if it's needed.
         img = self.img
@@ -145,6 +145,11 @@ class PilImage(ImageHandlerBase):
         if origimg is not img:
             origimg.close()
         return PilImage(img, path, delay=delay)
+
+    @classmethod
+    def get_img_dimensions(cls, f: IO[bytes], path: str) -> tuple[int, int]:
+        img = Image.open(f)
+        return (img.size[0], img.size[1])
 
     def __init__(self, img: PilWrapper, path: str, delay=False) -> None:
         self.delay = delay

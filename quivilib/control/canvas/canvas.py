@@ -190,6 +190,11 @@ class CanvasController(BaseCanvasController):
         Publisher.sendMessage(f'{self.name}.changed')
     #endregion
 
+    #Delete, this is almost certainly insufficient
+    def canvas_is_grouped(self):
+        """Return true if this canvas is supposed to group images when selecting next/prev (i.e. "is the canvas DualPageCanvas?") """
+        return self.canvas.is_grouped()
+
     def print_canvas_info(self):
         """Debug method - just dump a lot of canvas stuff to console."""
         if not __debug__:

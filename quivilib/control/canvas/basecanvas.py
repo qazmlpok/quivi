@@ -4,7 +4,7 @@ import wx
 from pubsub import pub as Publisher
 
 from quivilib.interface.canvasadapter import CanvasLike
-from quivilib.model.canvas.basecanvas import PaintedRegion, BaseCanvas
+from quivilib.model.canvas.canvas import Canvas, PaintedRegion
 from quivilib.model.commandenum import MovementType, MovementSize
 from quivilib.resources import images
 
@@ -12,9 +12,8 @@ ZOOM_FACTOR = 25
 
 log = logging.getLogger('control.canvas')
 
-
 class BaseCanvasController(object):
-    def __init__(self, name: str, view: CanvasLike, canvas: BaseCanvas):
+    def __init__(self, name: str, view: CanvasLike, canvas: Canvas):
         self.name = name
         self.canvas = canvas
         self.view = view
@@ -26,11 +25,11 @@ class BaseCanvasController(object):
         Publisher.subscribe(self.on_canvas_mouse_motion, f'{self.name}.mouse.motion')
         Publisher.subscribe(self.on_program_closed, 'program.closed')
         # Indicates that the user is moving the image
-        self._moving_image: bool = False
+        self._moving_image = False
         # Indicates that the user has moved the image significantly
-        self._moved_image: bool = False
-        self._old_mouse_pos: tuple[int, int] = (-1, -1)
-        self._orig_mouse_pos: tuple[int, int] = (-1, -1)
+        self._moved_image = False
+        self._old_mouse_pos = (-1, -1)
+        self._orig_mouse_pos = (-1, -1)
         self._last_cursor_move: float|None = None
         self._default_cursor = wx.Cursor(images.cursor_hand.GetImage())     # (Open Hand)
         self._moving_cursor = wx.Cursor(images.cursor_drag.GetImage())      # (Closed Hand)
@@ -176,7 +175,7 @@ class BaseCanvasController(object):
         else:
             # Adding all these together will guarantee the scroll is always complete
             # Any arbitrary number could theoretically be surpassed if I ever implement infinite scroll.
-            inc = self.canvas.width + self.canvas.view.width + self.canvas.height + self.canvas.view.height
+            inc = self.canvas.width + self.canvas.view_width + self.canvas.height + self.canvas.view_height
 
         # Call the appropriate canvas scroll_x function
         # Note - scroll up/down will scroll left/right if at the image border. I don't know if this is appropriate behavior for this source of scrolling.

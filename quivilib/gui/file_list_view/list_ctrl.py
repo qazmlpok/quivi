@@ -18,6 +18,8 @@ def _handle_error(exception, args, kwargs):
     self.handle_error(exception)
 
 
+#TODO: In multi view (webtoon/dual page), this should show which items are indirectly selected. I don't know that this can be done.
+#It's probably possible to do multi-select, but they should look different and I suspect they won't.
 class FileList(wx.ListCtrl, FileListViewBase):
     def __init__(self, parent):
         wx.ListCtrl.__init__(

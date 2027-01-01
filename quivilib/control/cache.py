@@ -1,4 +1,5 @@
 import logging
+import os
 import traceback
 from threading import Thread, Lock, Semaphore
 
@@ -64,6 +65,24 @@ class ImageCacheLoaded(ImageCacheLoadRequest):
         self.img = None # type: ignore[assignment]
 
 
+class ContainerImageSizeRequest:
+    """Data class representing a request to load the image sizes (i.e. Width x Height) of every image within a container"""
+    def __init__(self, container: BaseContainer) -> None:
+        self.container = container
+    def __eq__(self, other: object):
+        if not other:
+            return False
+        if not isinstance(other, ContainerImageSizeRequest):
+            return NotImplemented
+        return (self.container is other.container)
+    def __hash__(self):
+        return hash(self.container)
+    def __ne__(self, other):
+        return not self == other
+    def __repr__(self):
+        return f'<ImageCacheLoadRequest: {self.container.name}>'
+
+
 class ImageCache(object):
     def __init__(self, settings) -> None:
         self.settings = settings
@@ -71,14 +90,23 @@ class ImageCache(object):
         self.semaphore = Semaphore(0)
         self.processing_request: ImageCacheLoadRequest | None = None
         self.thread = Thread(target=self.run, daemon=True)
-        # Queue (Requests to load an image)
+        #Queue (Requests to load an image)
         self.queue: list[ImageCacheLoadRequest] = []
         self.q_lock = Lock()
-        # Cache (Fully loaded images)
+        #Cache (Fully loaded images)
         self.cache: list[ImageCacheLoaded] = []
         self.c_lock = Lock()
-        # Subscriptions
+        #Size (Metadata of images only)
+        self.s_lock = Lock()
+        self.size_queue: list[ContainerImageSizeRequest] = []
+        #Currently only WxH is stored, but there could be more useful metadata. Maybe.
+        #The queue should be mixed types: either "load one/few images" or "load every image"
+        self.image_sizes:dict[int, tuple[int, int]] = {}
+        self.current_container: BaseContainer | None = None
+
+        #Subscriptions
         Publisher.subscribe(self.on_load_image, 'cache.load_image')
+        Publisher.subscribe(self.get_image_sizes, 'cache.get_image_sizes')
         Publisher.subscribe(self.on_clear_pending, 'cache.clear_pending')
         Publisher.subscribe(self.on_flush, 'cache.flush')
         Publisher.subscribe(self.on_program_closed, 'program.closed')
@@ -109,6 +137,11 @@ class ImageCache(object):
             log.debug(f'main: cache MISS   -- {request.path}')
             self._put_request(request)
 
+    def get_image_sizes(self, request: ContainerImageSizeRequest):
+        """Add a request to load the image dimensions for every image within the container.
+        This requires opening the images, but not loading the bitmap data."""
+        with self.s_lock:
+            self.size_queue.insert(0, request)
     def on_image_loaded(self, request: ImageCacheLoaded) -> None:
         """ Called by the forked thread after the image is loaded. Handles the queue and message passing.
         """
@@ -121,8 +154,31 @@ class ImageCache(object):
                 del removed
             self.cache.insert(0, request)
             request.img.delayed_load()
+            self.record_img_size(request)
             self.notify_image_loaded(request)
 
+    def set_container(self, new_cont: BaseContainer):
+        """Change the current container if appropriate. Clears out the size cache if done. Does nothing if called with the current container.
+        Call within an s_lock block.
+        """
+        if self.current_container is not new_cont:
+            log.debug(f"main: New container loaded.")
+            self.image_sizes.clear()
+            self.current_container = new_cont
+
+    def record_img_size(self, request: ImageCacheLoaded) -> None:
+        """Sets the current container. Used for tracking image metadata - if the container changes, dump all records.
+        The image cache is capable of holding images from multiple containers, but in practice only one is open at a time.
+        """
+        new_cont = request.container
+        img = request.img
+        with self.s_lock:
+            self.set_container(new_cont)
+            #Do not overwrite old values. base_width still takes rotation into account, which will probably cause problems...
+            if request.item_index not in self.image_sizes:
+                self.image_sizes[request.item_index] = (img.base_width, img.base_height,)
+                log.debug(f"main: img {request.item_index} ({request.path}) dimensions: {img.base_width}x{img.base_height}")
+            print("Currently", self.image_sizes)
     def on_flush(self) -> None:
         """ Clear out the cache.
         Invoked by message passing.
@@ -196,6 +252,8 @@ class ImageCache(object):
                 if q.container == old_cont:
                     log.debug('cache: Modifying queue container value...')
                     q.container = new_cont
+        if self.current_container is old_cont:
+            self.current_container = new_cont
 
     def on_evict(self, *, img: ImageHandler):
         """Forcibly remove an item from the cache.
@@ -224,7 +282,8 @@ class ImageCache(object):
             log.debug('thread: acquired. reading request...')
             while True:
                 img_req = self.load_single_image()
-                if not img_req:
+                size_req = self.load_size_request()
+                if not img_req and not size_req:
                     break
 
     def load_single_image(self):
@@ -257,3 +316,61 @@ class ImageCache(object):
         # Ignores success of the request, only that there was a request.
         return True
     #endregion
+
+    def load_size_request(self):
+        with self.s_lock:
+            if not self.size_queue:
+                log.debug('thread: Size queue empty')
+                return False
+            req = self.size_queue.pop()
+            #self.processing request?
+            if isinstance(req, ContainerImageSizeRequest):
+                self.load_all_image_sizes(req)
+                return True
+            return False
+
+    def load_all_image_sizes(self, request: ContainerImageSizeRequest):
+        """Load every image within the specified container.
+        Must be called within an s_lock block.
+        """
+        cont = request.container
+        self.set_container(cont)
+        with DebugTimer(f"Opening all {len(cont.items)} images in container {os.path.basename(cont.name)}"):
+            for idx, item in enumerate(cont.items):
+                if item.typ != ItemType.IMAGE:
+                    continue
+                if idx in self.image_sizes:
+                    continue
+                f = cont.open_image(idx)
+                assert f is not None, "Failed to open image from container"
+                #can't use "with" because not every file-like object used here supports it
+                try:
+                    dim = image.get_img_dimensions(f, item.path)
+                    self.image_sizes[idx] = dim
+                    log.debug(f"thread: img {idx} ({item.path}) dimensions: {dim[0]}x{dim[1]}")
+                finally:
+                    f.close()
+    #---
+    # Timing: This takes a handful of ms for files on disk, which makes sense. Filesize doesn't seem to matter (probably - low overall time confuses thing, but it doesn't really matter).
+    # For zip files, this can easily take upwards a second, depending on filesize. More files does mean more time, but the actual filesize is a bigger concern
+    # Format also matters - webp takes a long time, png is instant. (A quick reading suggests width is not in the file header like with PNG)
+    # 1s of locking display is definitely too long, so this should only be done if necessary.
+    # --- it occurs to me that "load all" isn't necessary for a jump, I need "load up to x"
+    # - This is a two part thing. "Load images up to index X (because it's jumping to X), plus an additional 1000 height (because the canvas is 1k px)
+    #So, TODO: Add that.
+    #Numbers (first 3 are the same, but different formats)
+    #Folder:                    Opening all 61 images in container _ took: 4.4ms.
+    #Zip:                       Opening all 61 images in container _ took: 165.5ms.     3ms avg
+    #Folder, Webp:              Opening all 60 images in container webp took: 54.2ms.   1ms avg
+    #zip, huge files:           Opening all 41 images in container Massive memory.zip took: 821.2ms.        20ms avg
+    #Same files, folder:        Opening all 41 images in container Massive memory took: 4.1ms.
+    #zip, huge animated files:  Opening all 36 images in container _ took: 174.8ms.     5ms avg
+    #rar:                       Opening all 19 images in container _ took: 138.8ms.     7.3ms avg
+    # ---
+    # Zipfile times are reduced to about 1/10 after switching from read() to open(). Still slower than fs, but not by as much. rar didn't behave.
+    # Keep the delay plan. First load in particular will take longer than these times show. And rar/webp are still comparatively slow.
+    # ---
+    # When slow-loading, I'm thinking it should be a duration based thing. Start a timer. Load one image. If duration under 10ms, keep loading.
+    # Once 10ms is reached, push the request back onto the queue. Listen to the 1s pulse and have that release the semaphor.
+    #10ms is trivial time to wait so it won't interfere with image loading, but should still load 5 or so images every second.
+    #Even that is probably excessively caution so make sure it's easily configured.

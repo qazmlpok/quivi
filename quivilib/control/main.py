@@ -111,7 +111,8 @@ class MainController(object):
         self.update_checker = UpdateChecker(self.settings)
 
     def create_canvas(self, oldcontroller: CanvasController | None = None) -> CanvasController:
-        return CanvasController(self.view.canvas_view, settings=self.settings, oldcontroller=oldcontroller)
+        #This will need to check settings (or whatever) for the appropriate canvas type to use.
+        return SinglePageCanvasController(self.view.canvas_view, settings=self.settings, oldcontroller=oldcontroller)
 
     def quit(self):
         self.view.Close()
@@ -123,7 +124,8 @@ class MainController(object):
         else:
             style = (wx.FULLSCREEN_NOBORDER | wx.FULLSCREEN_NOCAPTION)
         self.view.ShowFullScreen(not self.view.IsFullScreen(), style)
-        
+
+    #- This will be deleted, but worry about much later.
     def toggle_spread(self):
         using_feature = self.settings.get('Options', 'DetectSpreads') == '1'
         #Invert the boolean and convert to str
